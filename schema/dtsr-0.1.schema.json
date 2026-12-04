@@ -236,6 +236,14 @@
             "properties": {
               "summary": { "type": "string" },
               "basis": { "$ref": "#/$defs/basis" },
+              "risk": {
+                "type": "object",
+                "properties": {
+                  "event": { "type": "string" },
+                  "likelihood": { "$ref": "#/$defs/likelihood" }, "consequence": { "$ref": "#/$defs/consequence" },
+                  "criteria": { "type": "string" }, "note": { "type": "string" },
+                  "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
+                } },
               "metrics": { "type": "array", "items": {
                 "type": "object", "required": ["id", "name", "value"],
                 "properties": {
@@ -249,12 +257,15 @@
                   { "if": { "required": ["kind"], "properties": { "kind": { "const": "delay" } } },
                     "then": { "required": ["unit"], "properties": { "value": { "type": "number" }, "unit": { "enum": ["s", "min", "h", "d"] } } } },
                   { "if": { "required": ["kind"], "properties": { "kind": { "const": "safety" } } },
-                    "then": { "properties": { "value": { "anyOf": [{ "type": "number" }, { "enum": ["negligible", "low", "moderate", "high", "severe"] }] } } } }
+                    "then": { "properties": { "value": { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/consequence" }] } } } }
                 ] } }
             }
           } }
       }
     },
+
+    "likelihood": { "enum": ["rare", "unlikely", "possible", "likely", "almost-certain"] },
+    "consequence": { "enum": ["insignificant", "minor", "moderate", "major", "catastrophic"] },
 
     "href": {
       "description": "A path inside the package or an absolute URL. Never above the package root.",

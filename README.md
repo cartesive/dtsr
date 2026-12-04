@@ -277,6 +277,7 @@ A player MUST show the current take's `label` while a shot of that take is playi
 | `byTake` | Object keyed by take id |
 | `byTake.*.summary` | What happened in that take, in one or two sentences |
 | `byTake.*.basis` | See section 5 |
+| `byTake.*.risk` | Likelihood and consequence rating for that take (below) |
 | `byTake.*.metrics` | List of `{id, name, kind, value, unit, note, basis, source}` |
 
 **Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
@@ -285,9 +286,29 @@ A player MUST show the current take's `label` while a shot of that take is playi
 | --- | --- | --- | --- |
 | `cost` | Money lost or spent | Number, in whole currency units (not thousands or millions) | ISO 4217 code, for example `AUD` |
 | `delay` | Time lost | Number | `s`, `min`, `h` or `d` |
-| `safety` | Risk to people | Number, or one of `negligible`, `low`, `moderate`, `high`, `severe` | For a number, what is counted, for example `people exposed` |
+| `safety` | Risk to people | Number, or a consequence level from the risk scale below | For a number, what is counted, for example `people exposed` |
 
 A `safety` metric SHOULD carry a `note` saying how the figure or level was judged. Other kinds are allowed, and a metric with no `kind` is free-form. A player formats values for display; `100000000` with unit `AUD` may be shown as "$100m".
+
+**Risk rating.** A take's outcome MAY carry `risk`, so that takes can be compared on one scale: `{"event": "Tanker breaks away from the wharf", "likelihood": "possible", "consequence": "major"}`. Either rating may be given without the other.
+
+| Member | Meaning |
+| --- | --- |
+| `event` | The thing that might happen, in a few words. A rating means little without it. |
+| `likelihood` | One of the five levels below |
+| `consequence` | One of the five levels below |
+| `criteria` | What defines the levels: a source id, or a sentence. For example "within one flood season" for likelihood, or the organisation's risk criteria. |
+| `note`, `basis`, `source` | As for metrics |
+
+| Level | `likelihood` | `consequence` |
+| --- | --- | --- |
+| 1 | `rare` | `insignificant` |
+| 2 | `unlikely` | `minor` |
+| 3 | `possible` | `moderate` |
+| 4 | `likely` | `major` |
+| 5 | `almost-certain` | `catastrophic` |
+
+These are the five-level scales in common Australian and New Zealand use, from the guidance published with AS/NZS 4360 (HB 436). The current standard, AS/NZS ISO 31000:2018, sets out the process but leaves the scales and their definitions to each organisation, which is why `criteria` exists. The format records no combined rating such as "high" or "extreme", because the matrix that produces one differs between organisations.
 
 Widgets that display results reference `outcomes` by take and metric id. They do not repeat the values.
 
