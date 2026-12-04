@@ -281,24 +281,25 @@ A player MUST show the current take's `label` while a shot of that take is playi
 | `entities` | List of `{asset, entity}`: where the subject appears in the data |
 | `description` | Longer text |
 
-- **Specific or class.** A subject may be one particular item, identified by its serial or register number, or a class of item with no identifier, such as an untracked water pump.
-- **Schemes.** `scheme` says who issued the identifier, for example `imo`, `mmsi` or `serial`. An organisation's own register uses an `x-` prefix, for example `x-portco-asset-register`.
+- **Specific or class.** A subject may be one particular item or a class of item. A class is identified by its model, for example `{"scheme": "model", "value": "Hyjet-HSJ370"}`. A particular item adds its serial or register number, and SHOULD keep the model so it can still be compared like for like.
+- **Schemes.** `scheme` says what kind of identifier it is. The common ones are `model`, `serial`, `imo` and `mmsi`. An organisation's own register uses an `x-` prefix, for example `x-portco-asset-register`.
 - **No link to the data is required.** `entities` is optional, and a subject need not be drawn at all. An organisation may also carry its identifiers inside its CZML; the format neither requires nor reads that.
 - **People.** A subject may be a person or a group of people. Describe them by role and number, for example nine passengers, and do not put identifiers of individual people in a manifest.
 - **Identifiers beside figures.** A reader that shows an identifier next to a figure MUST show that figure's basis, so an illustrative cost is not read as a claim about a real item.
 
-A risk entry or a metric MAY carry `subject`, a subject id or a list of them: `{"event": "Ankle sprain while boarding", "subject": "passengers", "likelihood": "possible", "consequence": "minor"}`.
+A risk or a metric MAY carry `subject`, a subject id or a list of them: `{"event": "Ankle sprain while boarding", "subject": "passengers"}`. Subject ids are local to one manifest; tools match subjects between scenarios by identifier.
 
 **`outcomes`** records results, including for takes that no cut shows.
 
 | Member | Meaning |
 | --- | --- |
 | `verdict` | The overall conclusion across takes |
+| `risks` | The risks that takes are rated against, declared once (below) |
 | `byTake` | Object keyed by take id |
 | `byTake.*.summary` | What happened in that take, in one or two sentences |
 | `byTake.*.basis` | See section 5 |
-| `byTake.*.risks` | Rated events for that take (below) |
-| `byTake.*.metrics` | List of `{id, name, kind, value, unit, subject, note, basis, source}` |
+| `byTake.*.ratings` | That take's likelihood and consequence for each risk (below) |
+| `byTake.*.metrics` | List of `{id, name, kind, value, unit, subject, risk, note, basis, source}` |
 
 **Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
 
@@ -310,15 +311,34 @@ A risk entry or a metric MAY carry `subject`, a subject id or a list of them: `{
 
 A `safety` metric SHOULD carry a `note` saying how the figure or level was judged. Other kinds are allowed, and a metric with no `kind` is free-form. A player formats values for display; `100000000` with unit `AUD` may be shown as "$100m".
 
-**Risk ratings.** A take's outcome MAY carry `risks`, a list of rated events, so that takes can be compared on one scale. Takes usually rate the same main event, and a take may add events of its own: `[{"event": "Tanker breaks away from the wharf", "likelihood": "unlikely", "consequence": "major"}, {"event": "The river turns with no early sign", "likelihood": "rare", "consequence": "moderate"}]`. `event` is required; either rating may be given without the other.
+**Risks and ratings.** `outcomes.risks` declares each risk once, keyed by risk id. Each take then rates the risks that apply to it under `byTake.*.ratings`, keyed by the same ids, so takes can be compared without matching text.
 
-| Member | Meaning |
+```json
+"risks": {
+  "breakaway": { "event": "Tanker breaks away from the wharf", "subject": "tanker" },
+  "miss": { "event": "The river turns with no early sign" }
+},
+"byTake": {
+  "A": { "ratings": { "breakaway": { "likelihood": "likely", "consequence": "major" } } },
+  "C": { "ratings": { "breakaway": { "likelihood": "unlikely", "consequence": "major" },
+                      "miss": { "likelihood": "rare", "consequence": "moderate" } } }
+}
+```
+
+| Member of a risk | Meaning |
 | --- | --- |
-| `event` | The thing that might happen, in a few words. A rating means little without it. Required. |
+| `event` | Required. The thing that might happen, in a few words |
+| `subject` | The subject or subjects it happens to |
+| `criteria` | What defines the levels: a source id, or a sentence. For example "within one flood season" for likelihood, or the organisation's risk criteria. |
+| `note`, `source` | As for metrics |
+
+| Member of a rating | Meaning |
+| --- | --- |
 | `likelihood` | One of the five levels below |
 | `consequence` | One of the five levels below |
-| `criteria` | What defines the levels: a source id, or a sentence. For example "within one flood season" for likelihood, or the organisation's risk criteria. |
-| `subject`, `note`, `basis`, `source` | As for metrics |
+| `note`, `basis`, `source` | As for metrics |
+
+Either level may be given without the other. A take that does not rate a risk says nothing about it. A metric MAY carry `risk`, a risk id, so that a cost or delay can be traced to the risk it results from, and through that risk to its subject.
 
 | Level | `likelihood` | `consequence` |
 | --- | --- | --- |
@@ -464,7 +484,7 @@ There are four levels of consumer, each including the one before, so that a pack
 A validator checks a package independently of any player:
 
 - the manifest matches the JSON Schema for its `dtsr` version;
-- every id that is referenced exists (assets, takes, moments, anchors, cameras, widgets, sources, metrics, subjects);
+- every id that is referenced exists (assets, takes, moments, anchors, cameras, widgets, sources, metrics, subjects, risks);
 - every packaged `href` exists, stays inside the package, and matches its `hash`;
 - every file an asset references is listed as a dependency;
 - no URL contains a credential;
@@ -516,6 +536,8 @@ These are undecided in draft 0.1. The first two affect every manifest.
 - [ ] **Interaction.** Pausing for the viewer, and choosing between takes during playback, are out of 0.1. Are they wanted in 1.0?
 - [ ] **2D playback.** Is a cut meaningful in a 2D view, or is `requires.view` always `3d` when there are shots?
 - [ ] **Registration.** The `.dtsr` extension and the media type are proposals only.
+- [ ] **Totals.** Nothing says whether a take's cost metrics are separate components or include a total, so summing them can double-count.
+- [ ] **Comparing ratings.** Likelihood and consequence levels are only comparable between scenarios that share `criteria`. Should a library be able to require one set of criteria?
 - [ ] **Collection index.** `type`, `keywords`, metric kinds and `related` make a library searchable, but nothing lists the manifests in a collection. Is an index file part of this format or a separate one?
 
 Not yet validated: no player implements this draft. The False Alarm manifest passes the JSON Schema, but there is no reusable validator for the cross-reference and file checks.

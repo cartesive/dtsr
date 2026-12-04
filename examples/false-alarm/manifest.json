@@ -121,24 +121,28 @@
 
   "outcomes": {
     "verdict": "TODO",
+    "risks": {
+      "breakaway": { "event": "Tanker breaks away from the wharf", "subject": "tanker" },
+      "miss": { "event": "The river turns with no early sign" }
+    },
     "byTake": {
       "A": { "basis": "observed", "summary": "Breakaway at 12:28 am; aground 400 metres downstream.",
-             "risks": [{ "event": "Tanker breaks away from the wharf", "subject": "tanker", "likelihood": "likely", "consequence": "major" }],
+             "ratings": { "breakaway": { "likelihood": "likely", "consequence": "major" } },
              "metrics": [
-               { "id": "breakaway-cost", "name": "The one that mattered", "kind": "cost", "value": 100000000, "unit": "AUD", "subject": "tanker",
+               { "id": "breakaway-cost", "name": "The one that mattered", "kind": "cost", "value": 100000000, "unit": "AUD", "risk": "breakaway",
                  "note": "what the breakaway cost", "basis": "illustrative" }
              ] },
       "B": { "basis": "illustrative", "summary": "The alarm is never wrong and never in time; the ending is the same as Take A.",
-             "risks": [{ "event": "Tanker breaks away from the wharf", "subject": "tanker", "likelihood": "likely", "consequence": "major" }] },
+             "ratings": { "breakaway": { "likelihood": "likely", "consequence": "major" } } },
       "C": { "basis": "illustrative", "summary": "Ten early departures for nothing; the eleventh was real.",
-             "risks": [
-               { "event": "Tanker breaks away from the wharf", "subject": "tanker", "likelihood": "unlikely", "consequence": "major" },
-               { "event": "The river turns with no early sign", "likelihood": "rare", "consequence": "moderate" }
-             ],
+             "ratings": {
+               "breakaway": { "likelihood": "unlikely", "consequence": "major" },
+               "miss": { "likelihood": "rare", "consequence": "moderate" }
+             },
              "metrics": [
                { "id": "false-alarms", "name": "False alarms", "value": 10, "note": "left early, for nothing", "basis": "illustrative" },
                { "id": "false-alarm-cost", "name": "Cost of false alarms", "kind": "cost", "value": 10000000, "unit": "AUD", "basis": "illustrative" },
-               { "id": "misses", "name": "Misses", "value": 1, "note": "the river turned with no early sign", "basis": "illustrative" }
+               { "id": "misses", "name": "Misses", "value": 1, "risk": "miss", "note": "the river turned with no early sign", "basis": "illustrative" }
              ] }
     }
   },

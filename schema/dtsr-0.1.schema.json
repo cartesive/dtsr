@@ -231,26 +231,36 @@
       "type": "object",
       "properties": {
         "verdict": { "type": "string" },
+        "risks": {
+          "description": "Each risk declared once; takes rate them under byTake.*.ratings.",
+          "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "object", "required": ["event"],
+            "properties": {
+              "event": { "type": "string" }, "subject": { "$ref": "#/$defs/subjectRef" },
+              "criteria": { "type": "string" }, "note": { "type": "string" }, "source": { "type": "string" }
+            } } },
         "byTake": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
           "additionalProperties": {
             "type": "object",
             "properties": {
               "summary": { "type": "string" },
               "basis": { "$ref": "#/$defs/basis" },
-              "risks": { "type": "array", "items": {
-                "type": "object", "required": ["event"],
-                "properties": {
-                  "event": { "type": "string" }, "subject": { "$ref": "#/$defs/subjectRef" },
-                  "likelihood": { "$ref": "#/$defs/likelihood" }, "consequence": { "$ref": "#/$defs/consequence" },
-                  "criteria": { "type": "string" }, "note": { "type": "string" },
-                  "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
-                } } },
+              "ratings": {
+                "description": "Keyed by an id in outcomes.risks.",
+                "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "likelihood": { "$ref": "#/$defs/likelihood" }, "consequence": { "$ref": "#/$defs/consequence" },
+                    "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
+                  } } },
               "metrics": { "type": "array", "items": {
                 "type": "object", "required": ["id", "name", "value"],
                 "properties": {
                   "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" }, "value": { "type": ["number", "string"] },
                   "kind": { "type": "string", "description": "cost, delay, safety, or another kind." },
-                  "subject": { "$ref": "#/$defs/subjectRef" },
+                  "subject": { "$ref": "#/$defs/subjectRef" }, "risk": { "$ref": "#/$defs/id" },
                   "unit": { "type": "string" }, "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
                 },
                 "allOf": [
