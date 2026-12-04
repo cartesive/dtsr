@@ -13,6 +13,7 @@ V=Draft202012Validator(schema)
 errs=list(V.iter_errors(good))
 print("manifest errors:",len(errs))
 for e in errs[:10]: print("  ",list(e.absolute_path),e.message[:120])
+def metric(d,t,i): return next(m for m in d["outcomes"]["byTake"][t]["metrics"] if m["id"]==i)
 def shot(d,i): return next(s for s in d["shots"] if s["id"]==i)
 cases={
  "missing metadata": lambda d: d.pop("metadata"),
@@ -35,9 +36,19 @@ cases={
  "bad epoch": lambda d: d["scene"]["clock"].__setitem__("epoch","2022-02-21"),
  "no takes": lambda d: d.__setitem__("takes",{}),
  "title without text": lambda d: shot(d,"river")["titles"][0].pop("text"),
+ "cost in millions": lambda d: metric(d,"A","breakaway-cost").__setitem__("unit","$m"),
+ "delay without unit": lambda d: metric(d,"C","misses").__setitem__("kind","delay"),
+ "safety with unknown level": lambda d: metric(d,"C","misses").update(kind="safety",value="scary"),
+ "bad relation": lambda d: d["metadata"].__setitem__("related",[{"id":"x","relation":"sequel"}]),
+ "video href escapes package": lambda d: d["cuts"]["hero"].__setitem__("video",{"href":"../hero.mp4"}),
 }
 ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","x-sparkle"),
     "unknown top-level member": lambda d: d.__setitem__("audio",{}),
+    "safety as a level": lambda d: metric(d,"C","misses").update(kind="safety",value="high"),
+    "delay in minutes": lambda d: metric(d,"C","misses").update(kind="delay",value=42,unit="min"),
+    "unknown metric kind": lambda d: metric(d,"C","misses").__setitem__("kind","emissions"),
+    "cut with a video": lambda d: d["cuts"]["hero"].__setitem__("video",{"href":"https://example.org/hero.mp4","version":"0.4"}),
+    "related scenario": lambda d: d["metadata"].__setitem__("related",[{"id":"ravenhall","relation":"related"}]),
     "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")]}
 bad=0
 for n,f in cases.items():

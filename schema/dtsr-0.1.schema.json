@@ -92,7 +92,15 @@
         "rights": { "type": "string" },
         "disclaimer": { "type": "string" },
         "generator": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
-        "poster": { "type": "string" }
+        "poster": { "type": "string" },
+        "type": { "type": "string", "description": "Kind of scenario. Suggested: hazard, incident, operations, planning, training." },
+        "keywords": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "related": { "type": "array", "items": {
+          "type": "object", "required": ["id", "relation"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" }, "relation": { "enum": ["supersedes", "variant-of", "related"] },
+            "title": { "type": "string" }, "href": { "type": "string" }
+          } } }
       }
     },
 
@@ -122,7 +130,7 @@
       "properties": {
         "type": { "enum": ["czml", "gltf", "3d-tiles", "imagery-xyz", "geojson", "series"] },
         "role": { "enum": ["context", "take", "dependency", "data"] },
-        "href": { "type": "string", "minLength": 1, "not": { "pattern": "(^|/)\\.\\.(/|$)|^/|^file:" } },
+        "href": { "$ref": "#/$defs/href" },
         "usedBy": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1 },
         "hash": { "type": "string", "pattern": "^sha256-[0-9a-f]{64}$" },
         "basis": { "$ref": "#/$defs/basis" },
@@ -232,16 +240,39 @@
                 "type": "object", "required": ["id", "name", "value"],
                 "properties": {
                   "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" }, "value": { "type": ["number", "string"] },
+                  "kind": { "type": "string", "description": "cost, delay, safety, or another kind." },
                   "unit": { "type": "string" }, "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
-                } } }
+                },
+                "allOf": [
+                  { "if": { "required": ["kind"], "properties": { "kind": { "const": "cost" } } },
+                    "then": { "required": ["unit"], "properties": { "value": { "type": "number" }, "unit": { "pattern": "^[A-Z]{3}$" } } } },
+                  { "if": { "required": ["kind"], "properties": { "kind": { "const": "delay" } } },
+                    "then": { "required": ["unit"], "properties": { "value": { "type": "number" }, "unit": { "enum": ["s", "min", "h", "d"] } } } },
+                  { "if": { "required": ["kind"], "properties": { "kind": { "const": "safety" } } },
+                    "then": { "properties": { "value": { "anyOf": [{ "type": "number" }, { "enum": ["negligible", "low", "moderate", "high", "severe"] }] } } } }
+                ] } }
             }
           } }
       }
     },
 
+    "href": {
+      "description": "A path inside the package or an absolute URL. Never above the package root.",
+      "type": "string", "minLength": 1, "not": { "pattern": "(^|/)\\.\\.(/|$)|^/|^file:" }
+    },
+
     "cut": {
       "type": "object", "required": ["shots"],
-      "properties": { "shots": { "oneOf": [{ "const": "*" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } }] } }
+      "properties": {
+        "shots": { "oneOf": [{ "const": "*" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } }] },
+        "video": {
+          "description": "A rendered video of this cut. The manifest remains the authority.",
+          "type": "object", "required": ["href"],
+          "properties": {
+            "href": { "$ref": "#/$defs/href" }, "mediaType": { "type": "string" },
+            "rendered": { "type": "string" }, "version": { "type": "string" }
+          } }
+      }
     },
 
     "clock": {

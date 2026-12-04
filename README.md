@@ -137,6 +137,19 @@ Rights are recorded for the package and again for each asset, because the terms 
 | `disclaimer` | Text a reader or player must be able to show, for example "Not for navigation" |
 | `generator` | `{name, version}` of the tool that built the package |
 | `poster` | `href` of a still image for listings |
+| `type` | What kind of scenario this is, for filtering a library (below) |
+| `keywords` | List of short lower-case tags, for example `["flood", "mooring"]` |
+| `related` | Links to other scenarios (below) |
+
+**`type`** is one word. The suggested values are `hazard` (a natural or external threat), `incident` (a reconstruction of something that happened), `operations` (day-to-day running), `planning` (a proposed change) and `training`. Other values are allowed.
+
+**`related`** is a list of `{id, relation, title, href}`. `id` is the other scenario's `id`; `title` and `href` are optional. `relation` is one of:
+
+| `relation` | Meaning |
+| --- | --- |
+| `supersedes` | This scenario replaces the other one, which should no longer be used |
+| `variant-of` | The same situation with a different place, period or set of takes |
+| `related` | Any other connection worth following |
 
 **Per-asset rights** sit on each entry in `assets`.
 
@@ -264,7 +277,17 @@ A player MUST show the current take's `label` while a shot of that take is playi
 | `byTake` | Object keyed by take id |
 | `byTake.*.summary` | What happened in that take, in one or two sentences |
 | `byTake.*.basis` | See section 5 |
-| `byTake.*.metrics` | List of `{id, name, value, unit, note, basis, source}` |
+| `byTake.*.metrics` | List of `{id, name, kind, value, unit, note, basis, source}` |
+
+**Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
+
+| `kind` | Measures | `value` | `unit` |
+| --- | --- | --- | --- |
+| `cost` | Money lost or spent | Number, in whole currency units (not thousands or millions) | ISO 4217 code, for example `AUD` |
+| `delay` | Time lost | Number | `s`, `min`, `h` or `d` |
+| `safety` | Risk to people | Number, or one of `negligible`, `low`, `moderate`, `high`, `severe` | For a number, what is counted, for example `people exposed` |
+
+A `safety` metric SHOULD carry a `note` saying how the figure or level was judged. Other kinds are allowed, and a metric with no `kind` is free-form. A player formats values for display; `100000000` with unit `AUD` may be shown as "$100m".
 
 Widgets that display results reference `outcomes` by take and metric id. They do not repeat the values.
 
@@ -273,6 +296,8 @@ Widgets that display results reference `outcomes` by take and metric id. They do
 A replay is a list of shots played in order against the wall clock. Each shot sets the simulation clock, the camera and what is on screen for a fixed number of seconds.
 
 **`cuts`** names edits of the one shot list: `{"hero": {"shots": "*"}, "teaser": {"shots": ["ropes", "gone"]}}`. Shots play in the order they appear in `shots`. The first cut is the default.
+
+A cut MAY name a rendered video of itself: `"video": {"href": "https://example.org/false-alarm.mp4", "mediaType": "video/mp4", "rendered": "2026-12-04", "version": "0.4"}`. `href` is required, and is a path inside the package or an `https` URL. `version` is the `metadata.version` the video was rendered from. The video is a convenience for places that cannot run a player, such as listings, slides and social posts. The manifest remains the authority: a video whose `version` differs from the manifest's is out of date. A text reader SHOULD list the link.
 
 **`shots`** is a list of shot objects.
 
@@ -404,11 +429,12 @@ A validator checks a package independently of any player:
 - no URL contains a credential;
 - each cut's shots exist, and shot times fall within `scene.clock`.
 
-**Schema.** A JSON Schema (draft 2020-12) exists for 0.1, in [`schema/dtsr-0.1.schema.json`](schema/dtsr-0.1.schema.json). It checks the shape of a manifest only: it cannot tell whether a referenced id exists or a file is present, which is why the validator checks above are separate. The schema makes four choices this document otherwise leaves open:
+**Schema.** A JSON Schema (draft 2020-12) exists for 0.1, in [`schema/dtsr-0.1.schema.json`](schema/dtsr-0.1.schema.json). It checks the shape of a manifest only: it cannot tell whether a referenced id exists or a file is present, which is why the validator checks above are separate. The schema makes five choices this document otherwise leaves open:
 
 - unknown members are allowed everywhere, so a mistyped member name is not an error;
 - a `series` asset requires `unit`;
 - an outcome metric requires `id`, `name` and `value`, and a source requires `id` and `title`;
+- a metric of kind `cost` or `delay` must follow the value and unit rules in section 9, and a `safety` metric given as a word must use one of the five levels;
 - ids use only letters, digits, dot, underscore and hyphen.
 
 ## 14. Worked example
@@ -449,5 +475,6 @@ These are undecided in draft 0.1. The first two affect every manifest.
 - [ ] **Interaction.** Pausing for the viewer, and choosing between takes during playback, are out of 0.1. Are they wanted in 1.0?
 - [ ] **2D playback.** Is a cut meaningful in a 2D view, or is `requires.view` always `3d` when there are shots?
 - [ ] **Registration.** The `.dtsr` extension and the media type are proposals only.
+- [ ] **Collection index.** `type`, `keywords`, metric kinds and `related` make a library searchable, but nothing lists the manifests in a collection. Is an index file part of this format or a separate one?
 
 Not yet validated: no player implements this draft. The False Alarm manifest passes the JSON Schema, but there is no reusable validator for the cross-reference and file checks.

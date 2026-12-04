@@ -11,7 +11,9 @@
     "owner": "TODO",
     "license": "TODO",
     "disclaimer": "Take A is based on a real event. Takes B and C, the current curve between the reported points, the ship's exact track and every figure on the ledger are illustrative.",
-    "generator": { "name": "build.py", "version": "TODO" }
+    "generator": { "name": "build.py", "version": "TODO" },
+    "type": "hazard",
+    "keywords": ["flood", "port", "mooring", "breakaway", "early-warning"]
   },
 
   "sources": [
@@ -116,14 +118,14 @@
     "byTake": {
       "A": { "basis": "observed", "summary": "Breakaway at 12:28 am; aground 400 metres downstream.",
              "metrics": [
-               { "id": "breakaway-cost", "name": "The one that mattered", "value": 100, "unit": "$m",
+               { "id": "breakaway-cost", "name": "The one that mattered", "kind": "cost", "value": 100000000, "unit": "AUD",
                  "note": "what the breakaway cost", "basis": "illustrative" }
              ] },
       "B": { "basis": "illustrative", "summary": "The alarm is never wrong and never in time; the ending is the same as Take A." },
       "C": { "basis": "illustrative", "summary": "Ten early departures for nothing; the eleventh was real.",
              "metrics": [
                { "id": "false-alarms", "name": "False alarms", "value": 10, "note": "left early, for nothing", "basis": "illustrative" },
-               { "id": "false-alarm-cost", "name": "Cost of false alarms", "value": 10, "unit": "$m", "basis": "illustrative" },
+               { "id": "false-alarm-cost", "name": "Cost of false alarms", "kind": "cost", "value": 10000000, "unit": "AUD", "basis": "illustrative" },
                { "id": "misses", "name": "Misses", "value": 1, "note": "the river turned with no early sign", "basis": "illustrative" }
              ] }
     }
