@@ -72,6 +72,7 @@ The manifest is one JSON object. Seven members are required; a package with no `
 | `context` | No | What all takes share (section 9) |
 | `takes` | Yes | The variations, at least one (section 9) |
 | `assumptions` | No | Statements the scenario rests on (section 9) |
+| `subjects` | No | Real-world things and people that outcomes are about (section 9) |
 | `outcomes` | No | Results per take and an overall verdict (section 9) |
 | `cuts` | No | Named edits of the shot list (section 10) |
 | `shots` | No | The shot list (section 10) |
@@ -269,6 +270,25 @@ A player MUST show the current take's `label` while a shot of that take is playi
 
 **`assumptions`** is a list of `{id, statement, basis, source, appliesTo}`. `appliesTo` names the assets, takes or series the statement covers. Descriptions inside data files SHOULD NOT be the only place an assumption is recorded.
 
+**`subjects`** names the real-world things and people that outcomes are about, so that risks and metrics can be traced to them and compared across scenarios. It is an object keyed by subject id.
+
+| Member | Meaning |
+| --- | --- |
+| `name` | Required. What it is, for example "Fuel tanker" or "Passengers" |
+| `kind` | One word. Suggested: `vessel`, `vehicle`, `structure`, `equipment`, `person`, `group`, `place` |
+| `count` | How many, when the subject is a group or several alike, for example `9` |
+| `identifiers` | List of `{scheme, value}`: real-world identifiers such as a serial number or an asset register number |
+| `entities` | List of `{asset, entity}`: where the subject appears in the data |
+| `description` | Longer text |
+
+- **Specific or class.** A subject may be one particular item, identified by its serial or register number, or a class of item with no identifier, such as an untracked water pump.
+- **Schemes.** `scheme` says who issued the identifier, for example `imo`, `mmsi` or `serial`. An organisation's own register uses an `x-` prefix, for example `x-portco-asset-register`.
+- **No link to the data is required.** `entities` is optional, and a subject need not be drawn at all. An organisation may also carry its identifiers inside its CZML; the format neither requires nor reads that.
+- **People.** A subject may be a person or a group of people. Describe them by role and number, for example nine passengers, and do not put identifiers of individual people in a manifest.
+- **Identifiers beside figures.** A reader that shows an identifier next to a figure MUST show that figure's basis, so an illustrative cost is not read as a claim about a real item.
+
+A risk entry or a metric MAY carry `subject`, a subject id or a list of them: `{"event": "Ankle sprain while boarding", "subject": "passengers", "likelihood": "possible", "consequence": "minor"}`.
+
 **`outcomes`** records results, including for takes that no cut shows.
 
 | Member | Meaning |
@@ -278,7 +298,7 @@ A player MUST show the current take's `label` while a shot of that take is playi
 | `byTake.*.summary` | What happened in that take, in one or two sentences |
 | `byTake.*.basis` | See section 5 |
 | `byTake.*.risks` | Rated events for that take (below) |
-| `byTake.*.metrics` | List of `{id, name, kind, value, unit, note, basis, source}` |
+| `byTake.*.metrics` | List of `{id, name, kind, value, unit, subject, note, basis, source}` |
 
 **Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
 
@@ -298,7 +318,7 @@ A `safety` metric SHOULD carry a `note` saying how the figure or level was judge
 | `likelihood` | One of the five levels below |
 | `consequence` | One of the five levels below |
 | `criteria` | What defines the levels: a source id, or a sentence. For example "within one flood season" for likelihood, or the organisation's risk criteria. |
-| `note`, `basis`, `source` | As for metrics |
+| `subject`, `note`, `basis`, `source` | As for metrics |
 
 | Level | `likelihood` | `consequence` |
 | --- | --- | --- |
@@ -436,7 +456,7 @@ There are four levels of consumer, each including the one before, so that a pack
 
 | Level | Name | Reads | Must do |
 | --- | --- | --- | --- |
-| 0 | Text reader | The manifest only | Print title, context, takes with basis, assumptions, outcomes, attributions and disclaimer. Open no assets. |
+| 0 | Text reader | The manifest only | Print title, context, takes with basis, assumptions, subjects, outcomes, attributions and disclaimer. Open no assets. |
 | 1 | Viewer | Level 0 plus assets and scene | Load context and takes, let the user switch takes and move the clock, show take labels and attributions. |
 | 2 | Player | Level 1 plus cuts and shots | Play a cut with correct timing, clock and camera. Show core overlays. Honour `handoff` and `extensionsRequired`. |
 | 3 | Full player | Level 2 plus widgets and effects | Show all standard widgets and effects, and honour reduced motion. |
@@ -444,7 +464,7 @@ There are four levels of consumer, each including the one before, so that a pack
 A validator checks a package independently of any player:
 
 - the manifest matches the JSON Schema for its `dtsr` version;
-- every id that is referenced exists (assets, takes, moments, anchors, cameras, widgets, sources, metrics);
+- every id that is referenced exists (assets, takes, moments, anchors, cameras, widgets, sources, metrics, subjects);
 - every packaged `href` exists, stays inside the package, and matches its `hash`;
 - every file an asset references is listed as a dependency;
 - no URL contains a credential;
