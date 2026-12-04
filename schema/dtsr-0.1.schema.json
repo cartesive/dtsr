@@ -236,14 +236,14 @@
             "properties": {
               "summary": { "type": "string" },
               "basis": { "$ref": "#/$defs/basis" },
-              "risk": {
-                "type": "object",
+              "risks": { "type": "array", "items": {
+                "type": "object", "required": ["event"],
                 "properties": {
                   "event": { "type": "string" },
                   "likelihood": { "$ref": "#/$defs/likelihood" }, "consequence": { "$ref": "#/$defs/consequence" },
                   "criteria": { "type": "string" }, "note": { "type": "string" },
                   "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
-                } },
+                } } },
               "metrics": { "type": "array", "items": {
                 "type": "object", "required": ["id", "name", "value"],
                 "properties": {

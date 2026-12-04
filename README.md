@@ -277,7 +277,7 @@ A player MUST show the current take's `label` while a shot of that take is playi
 | `byTake` | Object keyed by take id |
 | `byTake.*.summary` | What happened in that take, in one or two sentences |
 | `byTake.*.basis` | See section 5 |
-| `byTake.*.risk` | Likelihood and consequence rating for that take (below) |
+| `byTake.*.risks` | Rated events for that take (below) |
 | `byTake.*.metrics` | List of `{id, name, kind, value, unit, note, basis, source}` |
 
 **Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
@@ -290,11 +290,11 @@ A player MUST show the current take's `label` while a shot of that take is playi
 
 A `safety` metric SHOULD carry a `note` saying how the figure or level was judged. Other kinds are allowed, and a metric with no `kind` is free-form. A player formats values for display; `100000000` with unit `AUD` may be shown as "$100m".
 
-**Risk rating.** A take's outcome MAY carry `risk`, so that takes can be compared on one scale: `{"event": "Tanker breaks away from the wharf", "likelihood": "possible", "consequence": "major"}`. Either rating may be given without the other.
+**Risk ratings.** A take's outcome MAY carry `risks`, a list of rated events, so that takes can be compared on one scale. Takes usually rate the same main event, and a take may add events of its own: `[{"event": "Tanker breaks away from the wharf", "likelihood": "unlikely", "consequence": "major"}, {"event": "The river turns with no early sign", "likelihood": "rare", "consequence": "moderate"}]`. `event` is required; either rating may be given without the other.
 
 | Member | Meaning |
 | --- | --- |
-| `event` | The thing that might happen, in a few words. A rating means little without it. |
+| `event` | The thing that might happen, in a few words. A rating means little without it. Required. |
 | `likelihood` | One of the five levels below |
 | `consequence` | One of the five levels below |
 | `criteria` | What defines the levels: a source id, or a sentence. For example "within one flood season" for likelihood, or the organisation's risk criteria. |
