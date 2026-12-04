@@ -18,6 +18,7 @@
     "context": { "$ref": "#/$defs/context" },
     "takes": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/take" } },
     "assumptions": { "type": "array", "items": { "$ref": "#/$defs/assumption" } },
+    "subjects": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/subject" } },
     "outcomes": { "$ref": "#/$defs/outcomes" },
     "cuts": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/cut" } },
     "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } },
@@ -239,7 +240,7 @@
               "risks": { "type": "array", "items": {
                 "type": "object", "required": ["event"],
                 "properties": {
-                  "event": { "type": "string" },
+                  "event": { "type": "string" }, "subject": { "$ref": "#/$defs/subjectRef" },
                   "likelihood": { "$ref": "#/$defs/likelihood" }, "consequence": { "$ref": "#/$defs/consequence" },
                   "criteria": { "type": "string" }, "note": { "type": "string" },
                   "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
@@ -249,6 +250,7 @@
                 "properties": {
                   "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" }, "value": { "type": ["number", "string"] },
                   "kind": { "type": "string", "description": "cost, delay, safety, or another kind." },
+                  "subject": { "$ref": "#/$defs/subjectRef" },
                   "unit": { "type": "string" }, "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
                 },
                 "allOf": [
@@ -263,6 +265,23 @@
           } }
       }
     },
+
+    "subject": {
+      "description": "A real-world thing, person or group that outcomes are about. Specific (with identifiers) or a class.",
+      "type": "object", "required": ["name"],
+      "properties": {
+        "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" },
+        "count": { "type": "integer", "minimum": 1 },
+        "identifiers": { "type": "array", "items": {
+          "type": "object", "required": ["scheme", "value"],
+          "properties": { "scheme": { "type": "string", "minLength": 1 }, "value": { "type": "string", "minLength": 1 } } } },
+        "entities": { "type": "array", "items": {
+          "type": "object", "required": ["entity"],
+          "properties": { "asset": { "$ref": "#/$defs/id" }, "entity": { "type": "string" } } } },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "subjectRef": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } }] },
 
     "likelihood": { "enum": ["rare", "unlikely", "possible", "likely", "almost-certain"] },
     "consequence": { "enum": ["insignificant", "minor", "moderate", "major", "catastrophic"] },

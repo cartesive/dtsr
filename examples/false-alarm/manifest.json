@@ -113,20 +113,26 @@
       "statement": "The wharf is a generic model placed on the mapped berth; it is not surveyed." }
   ],
 
+  "subjects": {
+    "tanker": { "name": "Loaded fuel tanker", "kind": "vessel",
+                "entities": [{ "asset": "take-a", "entity": "tanker-a" }, { "asset": "take-c", "entity": "tanker-c" }] },
+    "wharf": { "name": "River fuel wharf", "kind": "structure", "entities": [{ "asset": "scene", "entity": "wharf" }] }
+  },
+
   "outcomes": {
     "verdict": "TODO",
     "byTake": {
       "A": { "basis": "observed", "summary": "Breakaway at 12:28 am; aground 400 metres downstream.",
-             "risks": [{ "event": "Tanker breaks away from the wharf", "likelihood": "likely", "consequence": "major" }],
+             "risks": [{ "event": "Tanker breaks away from the wharf", "subject": "tanker", "likelihood": "likely", "consequence": "major" }],
              "metrics": [
-               { "id": "breakaway-cost", "name": "The one that mattered", "kind": "cost", "value": 100000000, "unit": "AUD",
+               { "id": "breakaway-cost", "name": "The one that mattered", "kind": "cost", "value": 100000000, "unit": "AUD", "subject": "tanker",
                  "note": "what the breakaway cost", "basis": "illustrative" }
              ] },
       "B": { "basis": "illustrative", "summary": "The alarm is never wrong and never in time; the ending is the same as Take A.",
-             "risks": [{ "event": "Tanker breaks away from the wharf", "likelihood": "likely", "consequence": "major" }] },
+             "risks": [{ "event": "Tanker breaks away from the wharf", "subject": "tanker", "likelihood": "likely", "consequence": "major" }] },
       "C": { "basis": "illustrative", "summary": "Ten early departures for nothing; the eleventh was real.",
              "risks": [
-               { "event": "Tanker breaks away from the wharf", "likelihood": "unlikely", "consequence": "major" },
+               { "event": "Tanker breaks away from the wharf", "subject": "tanker", "likelihood": "unlikely", "consequence": "major" },
                { "event": "The river turns with no early sign", "likelihood": "rare", "consequence": "moderate" }
              ],
              "metrics": [
