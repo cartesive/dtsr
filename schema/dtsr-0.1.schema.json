@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/dtsr/0.1/manifest.schema.json",
+  "title": "DTSR manifest, draft 0.1",
+  "description": "Digital Twin Scenario Replay manifest (manifest.json at the root of a .dtsr package). Unknown members are allowed everywhere, because readers must ignore what they do not recognise. This schema checks shape only; that referenced ids exist is a validator's job.",
+  "type": "object",
+  "required": ["dtsr", "id", "title", "metadata", "assets", "scene", "takes"],
+  "properties": {
+    "dtsr": { "type": "string", "pattern": "^0\\.1(\\.\\d+)?$", "description": "Format version." },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string" },
+    "metadata": { "$ref": "#/$defs/metadata" },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "requires": { "$ref": "#/$defs/requires" },
+    "assets": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/asset" } },
+    "scene": { "$ref": "#/$defs/scene" },
+    "context": { "$ref": "#/$defs/context" },
+    "takes": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/take" } },
+    "assumptions": { "type": "array", "items": { "$ref": "#/$defs/assumption" } },
+    "outcomes": { "$ref": "#/$defs/outcomes" },
+    "cuts": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/cut" } },
+    "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } },
+    "cameras": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/camera" } },
+    "widgets": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/widget" } },
+    "style": { "$ref": "#/$defs/style" },
+    "intro": { "$ref": "#/$defs/intro" },
+    "handoff": { "$ref": "#/$defs/handoff" },
+    "extensions": { "$ref": "#/$defs/extensions" },
+    "extensionsRequired": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+  },
+
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "extensions": { "type": "object", "additionalProperties": { "type": "object" } },
+    "basis": { "enum": ["observed", "approximate", "modelled", "illustrative"] },
+    "ease": { "enum": ["linear", "smooth", "in", "out"] },
+
+    "simTime": {
+      "description": "Seconds from scene.clock.epoch, an ISO 8601 duration from the epoch, or a named moment plus an offset.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 3, "pattern": "^P(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+(\\.\\d+)?S)?)?$" },
+        { "$ref": "#/$defs/momentRef" }
+      ]
+    },
+    "momentRef": {
+      "type": "object", "required": ["moment"],
+      "properties": { "moment": { "$ref": "#/$defs/id" }, "offset": { "type": "number" } }
+    },
+
+    "triple": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "fixedPosition": {
+      "description": "A position that does not depend on an entity.",
+      "oneOf": [
+        { "$ref": "#/$defs/id", "description": "Name of an anchor." },
+        { "type": "object", "required": ["lonLatHeight"], "properties": { "lonLatHeight": { "$ref": "#/$defs/triple" } } },
+        { "type": "object", "required": ["local"], "properties": { "local": { "$ref": "#/$defs/triple" } } }
+      ]
+    },
+    "position": {
+      "oneOf": [
+        { "$ref": "#/$defs/fixedPosition" },
+        { "type": "object", "required": ["entity"],
+          "properties": { "entity": { "type": "string" }, "asset": { "$ref": "#/$defs/id" }, "height": { "type": "number" } } },
+        { "type": "object", "required": ["from", "to"],
+          "properties": { "from": { "$ref": "#/$defs/position" }, "to": { "$ref": "#/$defs/position" } } }
+      ]
+    },
+
+    "interpolated": {
+      "description": "A constant, [start, end], or [start, end, ease].",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "array", "minItems": 2, "maxItems": 3,
+          "prefixItems": [{ "type": "number" }, { "type": "number" }, { "$ref": "#/$defs/ease" }] }
+      ]
+    },
+
+    "metadata": {
+      "type": "object", "required": ["authors", "license"],
+      "properties": {
+        "version": { "type": "string" },
+        "created": { "type": "string" },
+        "modified": { "type": "string" },
+        "language": { "type": "string" },
+        "authors": { "type": "array", "minItems": 1,
+          "items": { "type": "object", "required": ["name"],
+            "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "contact": { "type": "string" } } } },
+        "owner": { "type": "string" },
+        "license": { "type": "string", "description": "SPDX identifier or URL." },
+        "rights": { "type": "string" },
+        "disclaimer": { "type": "string" },
+        "generator": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+        "poster": { "type": "string" }
+      }
+    },
+
+    "source": {
+      "type": "object", "required": ["id", "title"],
+      "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string" }, "publisher": { "type": "string" }, "date": { "type": "string" }, "url": { "type": "string" } }
+    },
+
+    "requires": {
+      "type": "object",
+      "properties": {
+        "view": { "enum": ["3d", "2d", "any"] },
+        "ground": { "type": "string", "description": "ellipsoid, terrain, or an asset id." }
+      }
+    },
+
+    "threshold": {
+      "oneOf": [
+        { "type": "number" },
+        { "type": "object", "required": ["value"],
+          "properties": { "value": { "type": "number" }, "label": { "type": "string" }, "source": { "type": "string" } } }
+      ]
+    },
+
+    "asset": {
+      "type": "object", "required": ["type", "role", "href"],
+      "properties": {
+        "type": { "enum": ["czml", "gltf", "3d-tiles", "imagery-xyz", "geojson", "series"] },
+        "role": { "enum": ["context", "take", "dependency", "data"] },
+        "href": { "type": "string", "minLength": 1, "not": { "pattern": "(^|/)\\.\\.(/|$)|^/|^file:" } },
+        "usedBy": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1 },
+        "hash": { "type": "string", "pattern": "^sha256-[0-9a-f]{64}$" },
+        "basis": { "$ref": "#/$defs/basis" },
+        "basisNote": { "type": "string" },
+        "license": { "type": "string" },
+        "attribution": { "type": "string" },
+        "source": { "type": "string" },
+        "retrieved": { "type": "string" },
+        "redistributable": { "type": "boolean" },
+        "credential": { "type": "string" },
+        "unit": { "type": "string" },
+        "interpolate": { "enum": ["linear", "step"] },
+        "sign": { "type": "string" },
+        "thresholds": { "type": "object", "additionalProperties": { "$ref": "#/$defs/threshold" } },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      },
+      "allOf": [
+        { "if": { "properties": { "role": { "const": "dependency" } }, "required": ["role"] }, "then": { "required": ["usedBy"] } },
+        { "if": { "properties": { "type": { "const": "series" } }, "required": ["type"] }, "then": { "required": ["unit"] } }
+      ]
+    },
+
+    "scene": {
+      "type": "object", "required": ["frame", "clock"],
+      "properties": {
+        "frame": {
+          "type": "object", "required": ["origin", "bearing"],
+          "properties": {
+            "origin": { "type": "array", "minItems": 2, "maxItems": 2,
+              "prefixItems": [{ "type": "number", "minimum": -180, "maximum": 180 }, { "type": "number", "minimum": -90, "maximum": 90 }] },
+            "bearing": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 }
+          }
+        },
+        "clock": {
+          "type": "object", "required": ["epoch", "end"],
+          "properties": {
+            "epoch": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+            "end": { "type": "number", "exclusiveMinimum": 0 },
+            "timeZone": { "type": "string" }
+          }
+        },
+        "moments": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "oneOf": [
+            { "type": "number" },
+            { "type": "object", "required": ["at"], "properties": { "at": { "type": "number" }, "label": { "type": "string" }, "source": { "type": "string" } } }
+          ] } },
+        "anchors": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "oneOf": [
+            { "type": "object", "required": ["lonLatHeight"], "properties": { "lonLatHeight": { "$ref": "#/$defs/triple" } } },
+            { "type": "object", "required": ["local"], "properties": { "local": { "$ref": "#/$defs/triple" } } }
+          ] } },
+        "ready": { "type": "object",
+          "properties": { "assets": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "entities": { "type": "array", "items": { "type": "string" } } } }
+      }
+    },
+
+    "context": {
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string" },
+        "place": { "type": "string" },
+        "window": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/simTime" } },
+        "rule": { "type": "string" },
+        "assets": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+      }
+    },
+
+    "take": {
+      "type": "object", "required": ["label", "basis", "assets"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "basis": { "$ref": "#/$defs/basis" },
+        "assets": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "change": { "type": "string" },
+        "divergesAt": { "$ref": "#/$defs/simTime" },
+        "description": { "type": "string" },
+        "production": {
+          "type": "object", "required": ["method"],
+          "properties": {
+            "method": { "enum": ["observed", "hand-traced", "simulated"] },
+            "model": { "type": "string" }, "version": { "type": "string" },
+            "parameters": { "type": "object" }, "seed": { "type": ["integer", "string"] }
+          }
+        }
+      }
+    },
+
+    "assumption": {
+      "type": "object", "required": ["id", "statement"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "statement": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" },
+        "source": { "type": "string" }, "appliesTo": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "outcomes": {
+      "type": "object",
+      "properties": {
+        "verdict": { "type": "string" },
+        "byTake": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "summary": { "type": "string" },
+              "basis": { "$ref": "#/$defs/basis" },
+              "metrics": { "type": "array", "items": {
+                "type": "object", "required": ["id", "name", "value"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" }, "value": { "type": ["number", "string"] },
+                  "unit": { "type": "string" }, "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
+                } } }
+            }
+          } }
+      }
+    },
+
+    "cut": {
+      "type": "object", "required": ["shots"],
+      "properties": { "shots": { "oneOf": [{ "const": "*" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } }] } }
+    },
+
+    "clock": {
+      "type": "object",
+      "properties": {
+        "at": { "$ref": "#/$defs/simTime" },
+        "to": { "$ref": "#/$defs/simTime" },
+        "rate": { "oneOf": [
+          { "type": "number" },
+          { "type": "array", "minItems": 2, "items": {
+              "type": "array", "minItems": 2, "maxItems": 3,
+              "prefixItems": [{ "type": "number", "minimum": 0 }, { "type": "number" }, { "$ref": "#/$defs/ease" }] } }
+        ] }
+      },
+      "not": { "required": ["rate", "to"] }
+    },
+
+    "camera": {
+      "type": "object", "required": ["target", "heading", "pitch", "range"],
+      "properties": {
+        "target": { "$ref": "#/$defs/position" },
+        "heading": { "$ref": "#/$defs/interpolated" },
+        "pitch": { "$ref": "#/$defs/interpolated" },
+        "range": { "$ref": "#/$defs/interpolated" }
+      }
+    },
+
+    "title": {
+      "type": "object", "required": ["t", "text"],
+      "properties": {
+        "t": { "type": "number", "minimum": 0 }, "text": { "type": "string" }, "sub": { "type": "string" },
+        "place": { "enum": ["lower", "center"] }, "until": { "type": "number", "minimum": 0 }
+      }
+    },
+
+    "trigger": {
+      "description": "Fires at a shot time (t) or when simulation time crosses a moment (on).",
+      "properties": { "t": { "type": "number", "minimum": 0 }, "on": { "$ref": "#/$defs/momentRef" } },
+      "not": { "required": ["t", "on"] }
+    },
+
+    "effect": {
+      "type": "object", "required": ["type"],
+      "allOf": [{ "$ref": "#/$defs/trigger" }],
+      "properties": {
+        "type": { "anyOf": [
+          { "enum": ["letterbox", "grade", "rewind", "fast-forward", "shake", "flash", "flow"] },
+          { "type": "string", "pattern": "^x-" }
+        ] },
+        "look": { "type": "string" },
+        "mode": { "type": "string" },
+        "counter": {},
+        "series": { "$ref": "#/$defs/id" },
+        "lanes": { "type": "string" }
+      }
+    },
+
+    "widget": {
+      "type": "object", "required": ["type"],
+      "properties": {
+        "type": { "enum": ["gauge", "clock", "card", "sign", "counter", "table"] },
+        "title": { "type": "string" }, "series": { "$ref": "#/$defs/id" }, "max": { "type": "number" }, "threshold": { "type": "string" },
+        "format": { "type": "string" }, "kicker": { "type": "string" }, "text": { "type": "string" }, "unit": { "type": "string" },
+        "take": { "$ref": "#/$defs/id" },
+        "metrics": { "type": "array", "items": { "type": "string", "pattern": "^[^.]+\\.[^.]+$" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "gauge" } } }, "then": { "required": ["series"] } },
+        { "if": { "properties": { "type": { "enum": ["card", "sign"] } } }, "then": { "required": ["text"] } },
+        { "if": { "properties": { "type": { "const": "table" } } }, "then": { "anyOf": [{ "required": ["take"] }, { "required": ["metrics"] }] } }
+      ]
+    },
+
+    "shot": {
+      "type": "object", "required": ["id", "dur", "camera"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "dur": { "type": "number", "exclusiveMinimum": 0 },
+        "take": { "$ref": "#/$defs/id" },
+        "label": { "type": ["string", "null"] },
+        "labelExtra": { "type": "string" },
+        "clock": { "$ref": "#/$defs/clock" },
+        "camera": { "oneOf": [{ "$ref": "#/$defs/id" }, { "$ref": "#/$defs/camera" }] },
+        "titles": { "type": "array", "items": { "$ref": "#/$defs/title" } },
+        "show": { "type": "array", "items": {
+          "type": "object", "required": ["widget"],
+          "properties": { "widget": { "$ref": "#/$defs/id" }, "mode": { "type": "string" }, "alarm": { "type": "boolean" }, "t": { "type": "number", "minimum": 0 } } } },
+        "events": { "type": "array", "items": {
+          "type": "object", "required": ["widget"],
+          "allOf": [{ "$ref": "#/$defs/trigger" }, { "anyOf": [{ "required": ["t"] }, { "required": ["on"] }] }],
+          "properties": { "widget": { "$ref": "#/$defs/id" }, "add": { "type": "number" } } } },
+        "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } },
+        "letterbox": { "type": "boolean" },
+        "hostUi": { "type": "boolean" },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+
+    "style": {
+      "type": "object",
+      "properties": {
+        "letterbox": { "type": "boolean" }, "hostUi": { "type": "boolean" }, "ease": { "$ref": "#/$defs/ease" },
+        "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "credit": { "type": "string" }
+      }
+    },
+
+    "intro": {
+      "type": "object",
+      "properties": { "settle": { "type": "number", "minimum": 0 }, "hostUiBeat": { "type": "number", "minimum": 0 } }
+    },
+
+    "handoff": {
+      "type": "object",
+      "properties": {
+        "take": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/simTime" }, "rate": { "type": "number" },
+        "camera": { "$ref": "#/$defs/camera" }, "message": { "type": "string" }
+      }
+    }
+  }
+}

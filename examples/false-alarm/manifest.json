@@ -1,0 +1,313 @@
+{
+  "dtsr": "0.1",
+  "id": "false-alarm",
+  "title": "False Alarm (Second Take)",
+  "summary": "A loaded fuel tanker at a river wharf as the river floods, replayed three ways.",
+
+  "metadata": {
+    "version": "0.4",
+    "language": "en-AU",
+    "authors": [{ "name": "TODO" }],
+    "owner": "TODO",
+    "license": "TODO",
+    "disclaimer": "Take A is based on a real event. Takes B and C, the current curve between the reported points, the ship's exact track and every figure on the ledger are illustrative.",
+    "generator": { "name": "build.py", "version": "TODO" }
+  },
+
+  "sources": [
+    { "id": "report", "title": "TODO: investigation report" }
+  ],
+
+  "requires": { "view": "3d", "ground": "ellipsoid" },
+
+  "assets": {
+    "imagery": {
+      "type": "imagery-xyz", "role": "context", "redistributable": false,
+      "href": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+      "basisNote": "Shows the river on an ordinary day.",
+      "extensions": { "terria": { "id": "brisbane-imagery", "type": "url-template-imagery", "maximumLevel": 19 } }
+    },
+    "scene": {
+      "type": "czml", "role": "context", "href": "data/brisbane/scene.czml",
+      "extensions": { "terria": { "id": "brisbane-scene" } }
+    },
+    "wharf-model": {
+      "type": "gltf", "role": "dependency", "href": "models/brisbane/wharf.glb", "usedBy": ["scene"],
+      "basis": "illustrative", "basisNote": "Generic model placed on the mapped berth; not surveyed."
+    },
+    "take-a": {
+      "type": "czml", "role": "take", "href": "data/brisbane/take_a.czml",
+      "extensions": { "terria": { "id": "brisbane-take-a" } }
+    },
+    "take-c": {
+      "type": "czml", "role": "take", "href": "data/brisbane/take_c.czml",
+      "extensions": { "terria": { "id": "brisbane-take-c" } }
+    },
+    "tanker-model": { "type": "gltf", "role": "dependency", "href": "models/brisbane/tanker.glb", "usedBy": ["take-a"] },
+    "tug-model": { "type": "gltf", "role": "dependency", "href": "models/brisbane/tug.glb", "usedBy": ["take-a"] },
+    "current": {
+      "type": "series", "role": "data", "href": "data/brisbane/current.json",
+      "unit": "kn", "interpolate": "linear",
+      "sign": "Positive is ebb (downstream).",
+      "basis": "illustrative", "basisNote": "Drawn through the points the report states; illustrative between them.",
+      "thresholds": {
+        "wharf": { "value": 2.5, "label": "The limit" },
+        "ship": { "value": 3.0 }
+      }
+    }
+  },
+
+  "scene": {
+    "frame": { "origin": [153.1512701953454, -27.406505858247844], "bearing": 18 },
+    "clock": { "epoch": "2022-02-21T14:00:00Z", "end": 529200, "timeZone": "Australia/Brisbane" },
+    "moments": {
+      "depart": 54000,
+      "debrisSeen": { "at": 216000, "label": "Debris first seen in the river" },
+      "snap": { "at": 514200, "label": "The first lines part" },
+      "tugsOn": 515400,
+      "break": { "at": 520080, "label": "Breakaway" },
+      "aground": 520380
+    },
+    "anchors": {
+      "fairlead": { "local": [-91, 11.53, 7.5] },
+      "bollard": { "local": [-138, 30, 5.4] },
+      "wide": { "local": [210, -80, 0] },
+      "wharf": { "local": [60, -40, 0] }
+    },
+    "ready": { "entities": ["wharf", "tanker-a", "tanker-c"] }
+  },
+
+  "context": {
+    "summary": "A loaded fuel tanker sits at a river wharf as the river floods. The river stops turning, the ebb never ends, and the current climbs past what the wharf and the ropes were built for.",
+    "place": "Brisbane River",
+    "window": [0, 529200],
+    "rule": "Ships must not leave the wharf on an ebb current.",
+    "assets": ["imagery", "scene"]
+  },
+
+  "takes": {
+    "A": { "label": "Take A · Based on a real event", "basis": "observed", "assets": ["take-a"],
+           "description": "The rule holds and the ship stays. Timeline from the investigation report; the track is approximate.",
+           "production": { "method": "hand-traced" } },
+    "B": { "label": "Take B · Illustrative", "basis": "illustrative", "assets": ["take-a"],
+           "divergesAt": "P5DT7H29M30S", "change": "Wait for proof: act only once the alarm is certain." },
+    "C": { "label": "Take C · Illustrative", "basis": "illustrative", "assets": ["take-c"],
+           "divergesAt": { "moment": "depart" }, "change": "Leave on an early, uncertain sign, while the water at the wharf still looks normal." }
+  },
+
+  "assumptions": [
+    { "id": "timeline", "basis": "observed", "source": "report", "appliesTo": ["A"],
+      "statement": "The Take A timeline is from the investigation report." },
+    { "id": "track", "basis": "approximate", "source": "report", "appliesTo": ["take-a"],
+      "statement": "The ship's track is traced by hand from the report's account." },
+    { "id": "current", "basis": "illustrative", "appliesTo": ["current"],
+      "statement": "The current curve between the reported points is illustrative." },
+    { "id": "takes", "basis": "illustrative", "appliesTo": ["B", "C"],
+      "statement": "Takes B and C are illustrative." },
+    { "id": "ledger", "basis": "illustrative", "appliesTo": ["outcomes"],
+      "statement": "Every figure on the ledger is illustrative." },
+    { "id": "wharf", "basis": "illustrative", "appliesTo": ["wharf-model"],
+      "statement": "The wharf is a generic model placed on the mapped berth; it is not surveyed." }
+  ],
+
+  "outcomes": {
+    "verdict": "TODO",
+    "byTake": {
+      "A": { "basis": "observed", "summary": "Breakaway at 12:28 am; aground 400 metres downstream.",
+             "metrics": [
+               { "id": "breakaway-cost", "name": "The one that mattered", "value": 100, "unit": "$m",
+                 "note": "what the breakaway cost", "basis": "illustrative" }
+             ] },
+      "B": { "basis": "illustrative", "summary": "The alarm is never wrong and never in time; the ending is the same as Take A." },
+      "C": { "basis": "illustrative", "summary": "Ten early departures for nothing; the eleventh was real.",
+             "metrics": [
+               { "id": "false-alarms", "name": "False alarms", "value": 10, "note": "left early, for nothing", "basis": "illustrative" },
+               { "id": "false-alarm-cost", "name": "Cost of false alarms", "value": 10, "unit": "$m", "basis": "illustrative" },
+               { "id": "misses", "name": "Misses", "value": 1, "note": "the river turned with no early sign", "basis": "illustrative" }
+             ] }
+    }
+  },
+
+  "widgets": {
+    "gauge": { "type": "gauge", "series": "current", "title": "River current", "max": 6, "threshold": "wharf" },
+    "clock": { "type": "clock", "format": "ddd HH:mm" },
+    "rule": { "type": "card", "kicker": "The rule", "text": "Never leave on the ebb" },
+    "closed": { "type": "sign", "text": "Port closed" },
+    "falseAlarms": { "type": "counter", "title": "The ledger", "unit": "False alarms" },
+    "ledger": { "type": "table", "title": "The ledger",
+                "metrics": ["C.false-alarms", "C.false-alarm-cost", "C.misses", "A.breakaway-cost"] }
+  },
+
+  "cameras": {
+    "leaveRiver": { "target": { "entity": "tanker-c", "height": 8 }, "heading": [100, 110], "pitch": [-20, -18], "range": [520, 600] },
+    "leaveHigh": { "target": { "local": [190, -95, 0] }, "heading": [16, 22], "pitch": [-50, -46], "range": [980, 900] },
+    "leaveShore": { "target": { "entity": "tanker-c", "height": 8 }, "heading": [292, 284], "pitch": [-15, -17], "range": [470, 520] }
+  },
+
+  "style": {
+    "letterbox": true,
+    "hostUi": false,
+    "ease": "smooth",
+    "effects": [
+      { "type": "grade", "mode": "time-of-day" },
+      { "type": "flow", "series": "current", "lanes": "data/brisbane/streaks.json" }
+    ],
+    "credit": "Imagery: Esri World Imagery · Built on TerriaJS and CesiumJS"
+  },
+
+  "cuts": {
+    "hero": { "shots": "*" },
+    "teaser": { "shots": ["ropes", "rope-parts", "gone", "rewind", "end-card"] }
+  },
+
+  "intro": { "settle": 5, "hostUiBeat": 1.5 },
+
+  "shots": [
+    { "id": "river", "dur": 4,
+      "clock": { "at": "P3DT16H20M", "rate": 2400 },
+      "camera": { "target": { "local": [60, -120, 0] }, "heading": [20, 30], "pitch": [-64, -36], "range": [5200, 1500] },
+      "titles": [{ "t": 0.48, "text": "A river in flood." }] },
+
+    { "id": "tanker", "dur": 4, "take": "A",
+      "clock": { "at": "P4DT18H2M", "rate": 120 },
+      "camera": { "target": { "entity": "tanker-a", "height": 9 }, "heading": [64, 116], "pitch": [-5, -8], "range": [350, 250] },
+      "titles": [{ "t": 0.32, "text": "One tanker. 32,000 tonnes of fuel." }] },
+
+    { "id": "ropes", "dur": 3, "take": "A",
+      "clock": { "at": "P4DT18H22M", "rate": 30 },
+      "camera": { "target": { "from": "fairlead", "to": "bollard" }, "heading": [34, 8], "pitch": [-14, -10], "range": [95, 48] },
+      "titles": [{ "t": 0.24, "text": "Fourteen ropes." }] },
+
+    { "id": "rule", "dur": 3, "take": "A",
+      "clock": { "at": "P5DT5H45M", "rate": 300 },
+      "camera": { "target": { "local": [0, 8, 4] }, "heading": [113, 105], "pitch": [-24, -22], "range": [440, 400] },
+      "show": [{ "widget": "rule" }] },
+
+    { "id": "gauge", "dur": 4, "take": "A",
+      "clock": { "at": "P5DT6H40M", "to": "P5DT9H25M" },
+      "camera": { "target": { "local": [-30, -42, 2] }, "heading": [206, 198], "pitch": [-7, -6], "range": [200, 160] },
+      "show": [{ "widget": "gauge", "mode": "big" }],
+      "titles": [{ "t": 1.68, "text": "Past the limit." }] },
+
+    { "id": "fourteen-hours", "dur": 3, "take": "A",
+      "clock": { "at": "P5DT9H", "to": "P5DT22H46M" },
+      "camera": { "target": { "entity": "tanker-a", "height": 8 }, "heading": [104, 120], "pitch": [-46, -42], "range": [470, 420] },
+      "show": [{ "widget": "gauge", "mode": "side" }, { "widget": "clock" }],
+      "titles": [{ "t": 0.3, "text": "Fourteen hours." }] },
+
+    { "id": "rope-parts", "dur": 3, "take": "A",
+      "clock": { "at": { "moment": "snap", "offset": -1 }, "rate": [[0, 1], [1.65, 1], [3, 11, "smooth"]] },
+      "camera": { "target": { "from": { "local": [-112.15, 19.84, 6.56] }, "to": { "local": [-70, 16, 7] } },
+                  "heading": [302, 286], "pitch": [-8, -12], "range": [48, 120, "in"] },
+      "effects": [{ "type": "shake", "on": { "moment": "snap" } }, { "type": "flash", "on": { "moment": "snap" } }],
+      "titles": [{ "t": 1.14, "text": "10:50 pm." }] },
+
+    { "id": "tugs", "dur": 4, "take": "A",
+      "clock": { "at": { "moment": "tugsOn" }, "rate": 6 },
+      "camera": { "target": { "entity": "tug-a-1", "height": 3 }, "heading": [101, 92], "pitch": [-5, -6], "range": [100, 78] },
+      "titles": [{ "t": 0.32, "text": "11:10 pm. Two tugs alongside.", "sub": "Five knots of river. They can barely hold her." }] },
+
+    { "id": "gone", "dur": 4, "take": "A",
+      "clock": { "at": { "moment": "break", "offset": -3 }, "rate": [[0, 95], [2.88, 95], [4, 12, "smooth"]] },
+      "camera": { "target": "wide", "heading": [104, 98], "pitch": [-52, -46], "range": [900, 980] },
+      "titles": [{ "t": 0.6, "text": "12:28 am. Breakaway.", "sub": "Aground 400 metres downstream." }] },
+
+    { "id": "reveal", "dur": 3, "take": "A", "letterbox": false, "hostUi": true,
+      "clock": { "rate": 1 },
+      "camera": { "target": "wide", "heading": [98, 97], "pitch": -46, "range": [980, 1000] },
+      "titles": [{ "t": 0.3, "text": "This is your digital twin.", "place": "center" }] },
+
+    { "id": "rewind", "dur": 3, "take": "A", "letterbox": false, "hostUi": true,
+      "clock": { "to": "P5DT7H29M30S" },
+      "camera": { "target": "wharf", "heading": 100, "pitch": -44, "range": 900 },
+      "effects": [{ "type": "rewind", "look": "tape", "counter": "clock" }] },
+
+    { "id": "take-b", "dur": 3, "take": "B",
+      "clock": { "at": "P5DT7H29M30S", "rate": 30 },
+      "camera": { "target": { "entity": "tanker-a", "height": 8 }, "heading": [108, 106], "pitch": [-10, -36], "range": [250, 840] },
+      "show": [{ "widget": "gauge", "mode": "side", "alarm": true }, { "widget": "closed", "t": 1.65 }],
+      "titles": [{ "t": 0.06, "text": "Take B. Wait for proof." }] },
+
+    { "id": "same-ending", "dur": 3, "take": "B",
+      "clock": { "to": { "moment": "aground", "offset": 60 } },
+      "camera": { "target": "wide", "heading": 100, "pitch": -50, "range": 980 },
+      "show": [{ "widget": "gauge", "mode": "side", "alarm": true }],
+      "effects": [{ "type": "fast-forward", "look": "tape", "counter": "clock" }],
+      "titles": [{ "t": 0.18, "text": "Never wrong. Never in time." }] },
+
+    { "id": "long-rewind", "dur": 4, "take": "B", "letterbox": false, "hostUi": true,
+      "clock": { "to": { "moment": "depart", "offset": 12 } },
+      "camera": { "target": "wharf", "heading": 100, "pitch": -44, "range": 900 },
+      "effects": [{ "type": "rewind", "look": "tape", "counter": { "text": "− {n} years", "to": 11 } }] },
+
+    { "id": "take-c-1", "dur": 3, "take": "C", "labelExtra": "Year 1",
+      "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 110 },
+      "camera": "leaveRiver",
+      "show": [{ "widget": "falseAlarms" }],
+      "events": [{ "t": 2.3, "widget": "falseAlarms", "add": 1 }],
+      "titles": [{ "t": 0, "text": "Take C. Act early." }, { "t": 2.3, "text": "False alarm." }] },
+
+    { "id": "take-c-2", "dur": 2, "take": "C", "labelExtra": "Year 2",
+      "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 170 },
+      "camera": "leaveHigh",
+      "show": [{ "widget": "falseAlarms" }],
+      "events": [{ "t": 1.5, "widget": "falseAlarms", "add": 1 }],
+      "titles": [{ "t": 0, "text": "False alarm." }] },
+
+    { "id": "take-c-4", "dur": 1.2, "take": "C", "labelExtra": "Year 4",
+      "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 260 },
+      "camera": "leaveShore",
+      "show": [{ "widget": "falseAlarms" }],
+      "events": [{ "t": 0.9, "widget": "falseAlarms", "add": 2 }],
+      "titles": [{ "t": 0, "text": "False alarm. False alarm." }] },
+
+    { "id": "take-c-7", "dur": 0.9, "take": "C", "labelExtra": "Year 7",
+      "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 340 },
+      "camera": "leaveRiver",
+      "show": [{ "widget": "falseAlarms" }],
+      "events": [{ "t": 0.7, "widget": "falseAlarms", "add": 3 }],
+      "titles": [{ "t": 0, "text": "False alarm. False alarm." }] },
+
+    { "id": "take-c-10", "dur": 0.9, "take": "C", "labelExtra": "Year 10",
+      "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 340 },
+      "camera": "leaveHigh",
+      "show": [{ "widget": "falseAlarms" }],
+      "events": [{ "t": 0.7, "widget": "falseAlarms", "add": 3 }],
+      "titles": [{ "t": 0, "text": "False alarm. False alarm." }] },
+
+    { "id": "last-one-leaves", "dur": 2.4, "take": "C", "labelExtra": "Year 11",
+      "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 130 },
+      "camera": "leaveRiver" },
+
+    { "id": "last-one-real", "dur": 3.6, "take": "C", "labelExtra": "Year 11",
+      "clock": { "at": "P5DT22H20M", "rate": 40 },
+      "camera": { "target": { "local": [0, 8, 3] }, "heading": [108, 106], "pitch": [-30, -15], "range": [780, 300] },
+      "show": [{ "widget": "gauge", "mode": "side" }],
+      "titles": [{ "t": 0, "text": "This time it was real." }] },
+
+    { "id": "ledger", "dur": 6, "take": "C",
+      "clock": { "rate": 60 },
+      "camera": { "target": { "local": [0, 10, 3] }, "heading": [106, 122], "pitch": [-15, -20], "range": [300, 440] },
+      "show": [{ "widget": "ledger" }] },
+
+    { "id": "end-card", "dur": 6, "take": "C", "label": null,
+      "clock": { "rate": 120 },
+      "camera": { "target": { "local": [0, 0, 0] }, "heading": [122, 146], "pitch": [-24, -30], "range": [520, 820] },
+      "titles": [{ "t": 0.3, "text": "Make the call. Then make it again.", "sub": "Based on a real event. Takes B and C are illustrative.", "place": "center" }] }
+  ],
+
+  "handoff": {
+    "take": "A", "at": "P5DT22H40M", "rate": 60,
+    "camera": { "target": { "lonLatHeight": [153.15101051001372, -27.406050847185337, 0] }, "heading": 100, "pitch": -32, "range": 900 },
+    "message": "Your turn. Drag the timeline."
+  },
+
+  "extensions": {
+    "terria": {
+      "workbench": ["take-c", "take-a", "scene", "imagery"],
+      "timeline": "take-a",
+      "baseMap": "basemap-natural-earth-II"
+    }
+  }
+}

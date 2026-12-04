@@ -1,0 +1,49 @@
+"""Checks the DTSR 0.1 schema: the False Alarm manifest must pass, broken variants must fail.
+
+Run from the repository root: python3 tests/test_schema.py
+Needs the jsonschema package.
+"""
+import json, copy, sys, pathlib
+from jsonschema import Draft202012Validator
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+schema=json.load(open(sys.argv[1] if len(sys.argv)>1 else ROOT/"schema/dtsr-0.1.schema.json"))
+good=json.load(open(sys.argv[2] if len(sys.argv)>2 else ROOT/"examples/false-alarm/manifest.json"))
+Draft202012Validator.check_schema(schema)
+V=Draft202012Validator(schema)
+errs=list(V.iter_errors(good))
+print("manifest errors:",len(errs))
+for e in errs[:10]: print("  ",list(e.absolute_path),e.message[:120])
+def shot(d,i): return next(s for s in d["shots"] if s["id"]==i)
+cases={
+ "missing metadata": lambda d: d.pop("metadata"),
+ "no authors": lambda d: d["metadata"].pop("authors"),
+ "wrong version": lambda d: d.__setitem__("dtsr","1.0"),
+ "bad basis": lambda d: d["takes"]["A"].__setitem__("basis","real"),
+ "bad asset type": lambda d: d["assets"]["scene"].__setitem__("type","kml"),
+ "href escapes package": lambda d: d["assets"]["wharf-model"].__setitem__("href","../../models/wharf.glb"),
+ "dependency without usedBy": lambda d: d["assets"]["tug-model"].pop("usedBy"),
+ "series without unit": lambda d: d["assets"]["current"].pop("unit"),
+ "rate and to together": lambda d: shot(d,"gauge")["clock"].__setitem__("rate",5),
+ "bad ISO duration": lambda d: shot(d,"river")["clock"].__setitem__("at","fri 16:20"),
+ "bad ease": lambda d: shot(d,"rope-parts")["camera"].__setitem__("range",[48,120,"bounce"]),
+ "camera missing pitch": lambda d: shot(d,"river")["camera"].pop("pitch"),
+ "zero duration": lambda d: shot(d,"river").__setitem__("dur",0),
+ "unknown effect": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","tape"),
+ "effect with t and on": lambda d: shot(d,"rope-parts")["effects"][0].__setitem__("t",1),
+ "gauge without series": lambda d: d["widgets"]["gauge"].pop("series"),
+ "anchor on an entity": lambda d: d["scene"]["anchors"].__setitem__("ship",{"entity":"tanker-a"}),
+ "bad epoch": lambda d: d["scene"]["clock"].__setitem__("epoch","2022-02-21"),
+ "no takes": lambda d: d.__setitem__("takes",{}),
+ "title without text": lambda d: shot(d,"river")["titles"][0].pop("text"),
+}
+ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","x-sparkle"),
+    "unknown top-level member": lambda d: d.__setitem__("audio",{}),
+    "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")]}
+bad=0
+for n,f in cases.items():
+    d=copy.deepcopy(good); f(d); r=not V.is_valid(d); bad+=r; print("reject" if r else "MISSED",n)
+for n,f in ok.items():
+    d=copy.deepcopy(good); f(d); print("accept" if V.is_valid(d) else "WRONGLY REJECTED",n)
+print(bad,"of",len(cases),"rejected")
+wrong=[n for n,f in ok.items() if not V.is_valid((lambda d:(f(d),d)[1])(copy.deepcopy(good)))]
+sys.exit(1 if errs or bad!=len(cases) or wrong else 0)
