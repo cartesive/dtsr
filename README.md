@@ -1,15 +1,18 @@
-# DTSR: Digital Twin Scenario Replay format (draft 0.1)
+# DTSR: Digital Twin Scenario Replay format (draft 0.2)
 
-Draft 0.1 · 4 December 2026
+Draft 0.2 · 5 December 2026
 
 This repository holds the draft specification (this file), its JSON Schema and one worked example.
 
 | Path | Contents |
 | --- | --- |
 | `README.md` | The specification |
-| `schema/dtsr-0.1.schema.json` | JSON Schema (draft 2020-12) for a manifest |
+| `schema/dtsr-0.2.schema.json` | JSON Schema (draft 2020-12) for a manifest |
 | `examples/false-alarm/manifest.json` | The False Alarm replay as a manifest. Its data files are not included. |
 | `tests/test_schema.py` | Checks the example passes the schema and that broken variants fail |
+| `tools/basis.py` | Reference implementation of the basis rule (section 9) |
+| `tests/test_basis.py` | Checks the basis rule against the example and small made-up manifests |
+| `design/` | Design notes behind changes to the draft |
 
 ## 1. Purpose and scope
 
@@ -23,9 +26,10 @@ In scope:
 - Linear replays ("cuts") made of shots.
 - Rights, attribution, sources and assumptions for everything in the package.
 
-Out of scope for 0.1:
+Out of scope for 0.2:
 
 - Scripting of any kind.
+- Running simulations. Results are packaged; models run elsewhere.
 - Branching or user-driven playback beyond stop and hand back.
 - Audio and narration (the member name `audio` is reserved).
 - How a player integrates with its host application.
@@ -37,7 +41,7 @@ The format is strict about the envelope and about playback, and treats data payl
 - **Declarative only.** A manifest never contains code. Anything that needs a search or a calculation is resolved by the authoring tool and written into the file.
 - **Each fact once.** Moments, thresholds and outcome figures are declared in one place and referenced everywhere else.
 - **Readable without assets.** Context, takes, assumptions and outcomes are text in the manifest, so a reader with no 3D can print them.
-- **Basis is visible.** Every take, series and outcome states whether it is observed, approximate, modelled or illustrative, and a player must show it.
+- **Basis is visible.** Every part states where its values came from, and a take is labelled by its weakest part. Only a take whose every part is observed is called observed.
 - **Context is constant, takes vary.** What all takes share is declared once; each take states where it diverges and what changed.
 - **Player problems stay out.** Finding the host map, waiting for tiles and hiding host interface are implementation matters.
 
@@ -60,7 +64,7 @@ The manifest is one JSON object. Seven members are required; a package with no `
 
 | Member | Required | Purpose |
 | --- | --- | --- |
-| `dtsr` | Yes | Format version, for example `"0.1"` |
+| `dtsr` | Yes | Format version, for example `"0.2"` |
 | `id` | Yes | Stable identifier for the scenario |
 | `title` | Yes | Display title |
 | `summary` | No | One sentence for listings |
@@ -116,7 +120,16 @@ These value types are used throughout the manifest. They are fixed by the spec, 
 
 **Interpolated values.** A camera channel is a number (constant), `[start, end]`, or `[start, end, ease]`. Ease names are `linear`, `smooth` (smoothstep, 3x² − 2x³), `in` and `out`. The default is `style.ease`, or `smooth` when that is absent.
 
-**Basis.** One of `observed`, `approximate`, `modelled` or `illustrative`. An optional `basisNote` adds one sentence.
+**Basis.** `basis` answers one question: where did these values come from? It is one of:
+
+| Value | Test |
+| --- | --- |
+| `observed` | Measured or recorded at the event |
+| `reconstructed` | Placed by a person from accounts of a real event |
+| `simulated` | Output of a model run. Must carry `production` (section 7). |
+| `illustrative` | Made up to make a point |
+
+The table is in order, strongest first. `basisNote` adds one sentence and is shown after the tag (section 9).
 
 **Text.** `title`, `text` and `label` members are plain text. `description` members may use CommonMark.
 
@@ -185,7 +198,10 @@ A player MUST display an asset's `attribution` while that asset is visible. A te
 | `href` | Yes | Path inside the package, or an absolute `https` URL |
 | `usedBy` | For dependencies | Ids of the assets that reference this file |
 | `hash` | No | Integrity value (section 3) |
-| `basis`, `basisNote` | No | How far the asset reflects reality (section 5) |
+| `basis` | Usually | Where the values came from (section 5). Required unless `role` is `dependency` or `type` is `imagery-xyz`. It is the weakest thing inside the file. |
+| `basisNote` | No | One sentence on the basis |
+| `production` | When simulated | How a simulated asset was made (below). Required when `basis` is `simulated`. |
+| `encodings` | No | What colours and other visual channels in the asset mean (below) |
 | Rights members | No | See section 6 |
 | `extensions` | No | Host-specific settings, for example Terria catalog traits |
 
@@ -206,6 +222,28 @@ A player MUST display an asset's `attribution` while that asset is visible. A te
 | `interpolate` | `linear` (default) or `step` |
 | `sign` | One sentence on what positive and negative mean |
 | `thresholds` | Named limits: `{"wharf": {"value": 2.5, "label": "The limit", "source": "report"}}` |
+
+**Production.** A simulation runs outside the format; its results are packaged as CZML and series like any other data. `production` on the asset says how they were made.
+
+| Member | Meaning |
+| --- | --- |
+| `model` | Required. Name of the model or software |
+| `version` | Version of the model |
+| `operator` | Person or organisation that ran it |
+| `date` | Date of the run |
+| `inputs` | List of source ids or asset ids the run used |
+| `parameters` | Object of the settings that matter |
+| `seed` | Random seed |
+| `calibration` | `{statement, source}`: what the model was checked against. `statement` is required. |
+| `ensemble` | Present when this asset is one run of several (below) |
+
+`ensemble` is `{runs, run, selection, criterion}`. `runs` is how many runs were made, `run` is which one this is (a number or a name), and `selection` is how it was chosen: `median`, `typical`, `worst-case`, `best-case` or `hand-picked`. All three are required. `criterion` adds one sentence, for example "highest peak density at the gate".
+
+A player MUST show the ensemble beside the take's tag while the asset is visible, for example `RUN 37 OF 200 · WORST CASE`, so that one run is not taken for the expected result.
+
+**Encodings.** When colour or another visual channel in an asset carries meaning, the asset declares it in `encodings`, a list of `{channel, meaning, series, entities, basis}`. `channel` and `meaning` are required. In False Alarm: `{"channel": "color", "meaning": "Rope colour follows the river current.", "series": "current", "basis": "illustrative"}`. A text reader lists them.
+
+**Size.** CZML is the way to deliver moving things, including the people or vehicles from a simulation. An asset SHOULD stay within about 1,000 moving entities and 20 MB; these figures are estimates and have not been tested. The type name `tracks` is reserved for a compact format for larger crowds and is not defined in this draft.
 
 **Entity references.** Shots refer to an entity by its id within an asset. Entity ids need to be unique only within their asset.
 
@@ -256,17 +294,39 @@ These four members are the scenario itself. Context is what is held constant, ta
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `label` | Yes | Short on-screen label, for example "Take B · Illustrative" |
-| `basis` | Yes | See section 5 |
+| `label` | Yes | Short name, for example "Take B". The player adds the basis tag. |
+| `basis` | No | The basis of the take's premise, when the premise itself is invented. It can lower the worked-out basis, never raise it. |
+| `basisNote` | No | One sentence shown after the tag, for example "Based on a real event" |
 | `assets` | Yes | Ids of the assets shown for this take, in addition to the context |
 | `change` | No | What is different in this take, in one sentence |
 | `divergesAt` | No | Simulation time where it departs from the shared history |
 | `description` | No | Longer text |
-| `production` | No | How it was made: `{method, model, version, parameters, seed}` |
 
-`production.method` is `observed`, `hand-traced` or `simulated`. A simulated take SHOULD record its model, parameters and random seed so it can be regenerated.
+**Working out a take's basis.** A take's basis is worked out from its parts, not typed. If any part of a drink contains alcohol, the drink is alcoholic; in the same way, only a take whose every part is observed is observed.
 
-A player MUST show the current take's `label` while a shot of that take is playing.
+- **Parts.** The parts of a take are the assets it lists and the assets in `context.assets`. An asset counts unless its `role` is `dependency` or its `type` is `imagery-xyz`: models and imagery say what things look like, not where, when or how much.
+- **Weakest part.** The take's basis is the weakest basis among its parts, in the order of section 5.
+- **Partly.** When a stronger part is also present, the tag says "partly".
+- **Premise.** When the take states its own `basis` and that is at least as weak as its weakest part, the stated basis is used and the tag does not say "partly". A stated basis stronger than the parts is ignored, and a validator reports it.
+- **No answer.** A take with no counting parts and no stated basis is an error.
+
+| Parts in the take | Tag |
+| --- | --- |
+| All observed | OBSERVED |
+| Weakest is reconstructed, something stronger present | PARTLY RECONSTRUCTED |
+| All reconstructed | RECONSTRUCTED |
+| Weakest is simulated, something stronger present | PARTLY SIMULATED |
+| All simulated | SIMULATED |
+| Weakest is illustrative, something stronger present | PARTLY ILLUSTRATIVE |
+| All illustrative | ILLUSTRATIVE |
+
+"Partly" names the weakest ingredient only; a text reader prints the basis of every part. The English words are fixed by this document, and a player may translate them.
+
+The scenario as a whole gets one tag by the same rule, across every counting asset, every stated take basis and every basis in `outcomes`.
+
+In False Alarm, Take A is PARTLY ILLUSTRATIVE: its track is traced from a real event, but its rope colour follows an illustrative curve. Takes B and C state an illustrative premise, so they are ILLUSTRATIVE. The scenario is PARTLY ILLUSTRATIVE. [`tools/basis.py`](tools/basis.py) is the reference implementation.
+
+A player MUST show the current take's `label` followed by its tag while a shot of that take is playing, and the ensemble line (section 7) when there is one. Example: `TAKE A · PARTLY ILLUSTRATIVE · based on a real event`.
 
 **`assumptions`** is a list of `{id, statement, basis, source, appliesTo}`. `appliesTo` names the assets, takes or series the statement covers. Descriptions inside data files SHOULD NOT be the only place an assumption is recorded.
 
@@ -284,7 +344,7 @@ A player MUST show the current take's `label` while a shot of that take is playi
 - **Specific or class.** A subject may be one particular item or a class of item. A class is identified by its model, for example `{"scheme": "model", "value": "Hyjet-HSJ370"}`. A particular item adds its serial or register number, and SHOULD keep the model so it can still be compared like for like.
 - **Schemes.** `scheme` says what kind of identifier it is. The common ones are `model`, `serial`, `imo` and `mmsi`. An organisation's own register uses an `x-` prefix, for example `x-portco-asset-register`.
 - **No link to the data is required.** `entities` is optional, and a subject need not be drawn at all. An organisation may also carry its identifiers inside its CZML; the format neither requires nor reads that.
-- **People.** A subject may be a person or a group of people. Describe them by role and number, for example nine passengers, and do not put identifiers of individual people in a manifest.
+- **People.** A subject may be a person or a group of people. Describe them by role and number, for example nine passengers, and do not put identifiers of individual people in a manifest. Simulated people need no special handling.
 - **Identifiers beside figures.** A reader that shows an identifier next to a figure MUST show that figure's basis, so an illustrative cost is not read as a claim about a real item.
 
 A risk or a metric MAY carry `subject`, a subject id or a list of them: `{"event": "Ankle sprain while boarding", "subject": "passengers"}`. Subject ids are local to one manifest; tools match subjects between scenarios by identifier.
@@ -299,7 +359,9 @@ A risk or a metric MAY carry `subject`, a subject id or a list of them: `{"event
 | `byTake.*.summary` | What happened in that take, in one or two sentences |
 | `byTake.*.basis` | See section 5 |
 | `byTake.*.ratings` | That take's likelihood and consequence for each risk (below) |
-| `byTake.*.metrics` | List of `{id, name, kind, value, unit, subject, risk, note, basis, source}` |
+| `byTake.*.metrics` | List of `{id, name, kind, value, unit, scope, subject, risk, note, basis, source}` |
+
+**Scope.** A metric or a rating MAY state `scope`: `run` (the run shown, the default) or `ensemble` (across all the runs of a simulation). A figure from one run and a figure across runs MUST NOT be shown without saying which.
 
 **Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
 
@@ -336,7 +398,7 @@ A `safety` metric SHOULD carry a `note` saying how the figure or level was judge
 | --- | --- |
 | `likelihood` | One of the five levels below |
 | `consequence` | One of the five levels below |
-| `note`, `basis`, `source` | As for metrics |
+| `scope`, `note`, `basis`, `source` | As for metrics |
 
 Either level may be given without the other. A take that does not rate a risk says nothing about it. A metric MAY carry `risk`, a risk id, so that a cost or delay can be traced to the risk it results from, and through that risk to its subject.
 
@@ -409,7 +471,7 @@ On-screen elements come in three tiers, so a simple player can still tell the st
 
 | Tier | Elements | Player obligation |
 | --- | --- | --- |
-| Core overlays | Titles, take label, attribution | MUST show |
+| Core overlays | Titles, take label and basis tag, attribution | MUST show |
 | Standard widgets | The six types below | SHOULD show; MAY skip |
 | Effects | The seven types below | MAY ignore |
 
@@ -423,6 +485,8 @@ On-screen elements come in three tiers, so a simple player can still tell the st
 | `sign` | A one-line notice | `text` |
 | `counter` | A running count | `title`, `unit` |
 | `table` | Outcome metrics as rows | `title`, `take` or `metrics` (ids in `outcomes`) |
+
+A widget that shows a series or an outcome figure MUST show that item's basis.
 
 **`events`** change a widget during a shot: `{"t": 2.3, "widget": "falseAlarms", "add": 1}`. An event may use `"on": {"moment": "snap"}` instead of `t`, to fire when simulation time crosses a moment.
 
@@ -476,7 +540,7 @@ There are four levels of consumer, each including the one before, so that a pack
 
 | Level | Name | Reads | Must do |
 | --- | --- | --- | --- |
-| 0 | Text reader | The manifest only | Print title, context, takes with basis, assumptions, subjects, outcomes, attributions and disclaimer. Open no assets. |
+| 0 | Text reader | The manifest only | Print title, the scenario's tag, context, takes with their tags and the basis of every part, assumptions, subjects, outcomes, encodings, attributions and disclaimer. Open no assets. |
 | 1 | Viewer | Level 0 plus assets and scene | Load context and takes, let the user switch takes and move the clock, show take labels and attributions. |
 | 2 | Player | Level 1 plus cuts and shots | Play a cut with correct timing, clock and camera. Show core overlays. Honour `handoff` and `extensionsRequired`. |
 | 3 | Full player | Level 2 plus widgets and effects | Show all standard widgets and effects, and honour reduced motion. |
@@ -488,15 +552,20 @@ A validator checks a package independently of any player:
 - every packaged `href` exists, stays inside the package, and matches its `hash`;
 - every file an asset references is listed as a dependency;
 - no URL contains a credential;
-- each cut's shots exist, and shot times fall within `scene.clock`.
+- each cut's shots exist, and shot times fall within `scene.clock`;
+- each take's basis can be worked out (section 9), and no take states a basis stronger than its parts;
+- no `ensemble` names a run beyond its number of runs;
+- a CZML asset above the size recommendation in section 7 gets a warning;
+- `production` on a take, where draft 0.1 put it, gets a warning.
 
-**Schema.** A JSON Schema (draft 2020-12) exists for 0.1, in [`schema/dtsr-0.1.schema.json`](schema/dtsr-0.1.schema.json). It checks the shape of a manifest only: it cannot tell whether a referenced id exists or a file is present, which is why the validator checks above are separate. The schema makes five choices this document otherwise leaves open:
+**Schema.** A JSON Schema (draft 2020-12) exists for 0.2, in [`schema/dtsr-0.2.schema.json`](schema/dtsr-0.2.schema.json). It checks the shape of a manifest only: it cannot tell whether a referenced id exists or a file is present, which is why the validator checks above are separate. The schema makes these choices this document otherwise leaves open:
 
 - unknown members are allowed everywhere, so a mistyped member name is not an error;
 - a `series` asset requires `unit`;
 - an outcome metric requires `id`, `name` and `value`, and a source requires `id` and `title`;
 - a metric of kind `cost` or `delay` must follow the value and unit rules in section 9, and a `safety` metric given as a word must use one of the five levels;
-- ids use only letters, digits, dot, underscore and hyphen.
+- ids use only letters, digits, dot, underscore and hyphen;
+- a counting asset requires `basis`, and a `simulated` asset requires `production`.
 
 ## 14. Worked example
 
@@ -524,7 +593,7 @@ The first shot has no `take`, so it is a context shot. The second cuts to one se
 
 ## 15. Open questions
 
-These are undecided in draft 0.1. The first two affect every manifest.
+These are undecided in draft 0.2. The first two affect every manifest.
 
 - [ ] **Simulation time notation.** Three forms are allowed. Should authored times be ISO durations or plain seconds, with moment references kept either way?
 - [ ] **Titles across cuts.** A title cannot currently span two shots. Should titles be their own track on the cut's timeline instead of belonging to a shot?
@@ -532,12 +601,24 @@ These are undecided in draft 0.1. The first two affect every manifest.
 - [ ] **Flow streaks.** Is `flow` a standard effect, or should moving streaks be baked into CZML at the cost of file size?
 - [ ] **Easing list.** Are `linear`, `smooth`, `in` and `out` enough? One existing shot uses a squared smoothstep.
 - [ ] **Authoring queries.** Ravenhall finds its trucks by searching the data at run time. The proposal is that the build tool resolves these and keeps the query text in an ignorable `authoring` member. Ravenhall has not been transcribed to test this.
-- [ ] **Series limits.** Only evenly spaced scalar series are defined. Rope colour in False Alarm appears to encode load and is not declared anywhere.
-- [ ] **Interaction.** Pausing for the viewer, and choosing between takes during playback, are out of 0.1. Are they wanted in 1.0?
+- [ ] **Series limits.** Only evenly spaced scalar series are defined.
+- [ ] **Interaction.** Pausing for the viewer, and choosing between takes during playback, are out of 0.2. Are they wanted in 1.0?
 - [ ] **2D playback.** Is a cut meaningful in a 2D view, or is `requires.view` always `3d` when there are shots?
 - [ ] **Registration.** The `.dtsr` extension and the media type are proposals only.
 - [ ] **Totals.** Nothing says whether a take's cost metrics are separate components or include a total, so summing them can double-count.
 - [ ] **Comparing ratings.** Likelihood and consequence levels are only comparable between scenarios that share `criteria`. Should a library be able to require one set of criteria?
 - [ ] **Collection index.** `type`, `keywords`, metric kinds and `related` make a library searchable, but nothing lists the manifests in a collection. Is an index file part of this format or a separate one?
+- [ ] **Proposed things as parts.** A `3d-tiles` asset of a building that does not exist yet counts toward a take's basis, because its role is `context`. Is that right, or is it appearance?
+- [ ] **Other runs.** Should a package be able to show the runs that were not chosen, for example as faint "ghosts" behind the one shown?
+- [ ] **Tracks.** The type name `tracks` is reserved for large crowds. What should it be?
 
-Not yet validated: no player implements this draft. The False Alarm manifest passes the JSON Schema, but there is no reusable validator for the cross-reference and file checks.
+Not yet validated: no player implements this draft. The False Alarm manifest passes the JSON Schema and the basis rule has a reference implementation, but there is no reusable validator for the cross-reference and file checks.
+
+## 16. Changes from 0.1
+
+- `basis` value `approximate` is now `reconstructed`.
+- `basis` value `modelled` is now `simulated`.
+- `production.method` (`observed`, `hand-traced`, `simulated`) is removed. `production` moves from the take to the asset and gains `operator`, `date`, `inputs`, `calibration` and `ensemble`.
+- A take's `basis` is optional and describes its premise only. The basis shown is worked out from the take's parts.
+- A take's `label` is its name only. The player adds the tag.
+- Assets gain `encodings`; metrics and ratings gain `scope`.
