@@ -1,0 +1,86 @@
+"""Reference implementation of the DTSR 0.2 basis rule: a take is labelled by its weakest part.
+
+Run: python3 tools/basis.py <manifest.json>
+Prints each take's tag, the scenario's tag and any problems. Exits 1 if there are problems.
+"""
+import json, sys
+
+ORDER=("observed","reconstructed","simulated","illustrative")  # strongest first
+
+def rank(basis):
+    if basis not in ORDER: raise ValueError("unknown basis: %r" % (basis,))
+    return ORDER.index(basis)
+
+def counts(asset):
+    """Models and imagery say only what things look like, so they are left out of the rule."""
+    return asset.get("role")!="dependency" and asset.get("type")!="imagery-xyz"
+
+def weakest(parts):
+    """(basis, partly) for a list of basis words: the weakest, and whether anything stronger is present."""
+    ranks=[rank(b) for b in parts]
+    return ORDER[max(ranks)], min(ranks)<max(ranks)
+
+def take_parts(manifest,take_id):
+    take=manifest["takes"][take_id]
+    assets=manifest.get("assets",{})
+    parts=[]
+    for aid in list(take.get("assets",[]))+list(manifest.get("context",{}).get("assets",[])):
+        if aid not in assets: raise ValueError("take %s names an asset that does not exist: %s" % (take_id,aid))
+        if not counts(assets[aid]): continue
+        if "basis" not in assets[aid]: raise ValueError("asset %s has no basis" % aid)
+        parts.append(assets[aid]["basis"])
+    return parts
+
+def take_basis(manifest,take_id):
+    parts=take_parts(manifest,take_id)
+    stated=manifest["takes"][take_id].get("basis")
+    if not parts:
+        if stated is None: raise ValueError("take %s has nothing to work its basis out from" % take_id)
+        rank(stated); return stated, False
+    basis,partly=weakest(parts)
+    # A stated premise can lower the result, never raise it; a take lowered this way is not "partly".
+    if stated is not None and rank(stated)>=rank(basis): return stated, False
+    return basis, partly
+
+def scenario_basis(manifest):
+    parts=[]
+    for aid,a in manifest.get("assets",{}).items():
+        if not counts(a): continue
+        if "basis" not in a: raise ValueError("asset %s has no basis" % aid)
+        parts.append(a["basis"])
+    parts+=[t["basis"] for t in manifest.get("takes",{}).values() if "basis" in t]
+    for o in manifest.get("outcomes",{}).get("byTake",{}).values():
+        figures=[o]+list(o.get("ratings",{}).values())+list(o.get("metrics",[]))
+        parts+=[f["basis"] for f in figures if "basis" in f]
+    if not parts: raise ValueError("the scenario has nothing to work its basis out from")
+    return weakest(parts)
+
+def tag(basis,partly):
+    rank(basis)
+    return ("PARTLY " if partly else "")+basis.upper()
+
+def problems(manifest):
+    found=[]
+    for tid,take in manifest.get("takes",{}).items():
+        stated=take.get("basis")
+        parts=take_parts(manifest,tid)
+        if stated is not None and parts and rank(stated)<rank(weakest(parts)[0]):
+            found.append("take %s states %s but has a part that is %s" % (tid,stated,weakest(parts)[0]))
+    for aid,a in manifest.get("assets",{}).items():
+        e=a.get("production",{}).get("ensemble",{})
+        run,runs=e.get("run"),e.get("runs")
+        if isinstance(run,int) and isinstance(runs,int) and run>runs:
+            found.append("asset %s is run %d of %d" % (aid,run,runs))
+    return found
+
+if __name__=="__main__":
+    if len(sys.argv)!=2: sys.exit(__doc__)
+    manifest=json.load(open(sys.argv[1]))
+    try:
+        for tid in manifest.get("takes",{}): print(tid+"  "+tag(*take_basis(manifest,tid)))
+        print("scenario  "+tag(*scenario_basis(manifest)))
+        found=problems(manifest)
+    except ValueError as e:
+        found=[str(e)]
+    for p in found: print("problem: "+p)
+    sys.exit(1 if found else 0)
