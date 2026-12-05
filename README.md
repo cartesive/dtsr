@@ -35,6 +35,17 @@ Out of scope for 0.2:
 - Audio and narration (the member name `audio` is reserved).
 - How a player integrates with its host application.
 
+> **The format drives a player, and nothing more.**
+>
+> - **It does not simulate.** A package is played as written. If ice ought to melt slower on a day tagged as cold and the data does not show that, nothing notices. How things behave is the simulator's concern, upstream of the package.
+> - **It does not check the story.** Neither the format nor a player tests whether the data is plausible, or whether it agrees with the labels, assumptions and outcomes beside it. Outcome figures are typed by the author and are never worked out from the data.
+> - **The player is dumb.** It loads assets, moves the clock and the camera, and draws overlays. It makes no decisions about the scenario.
+> - **The validator checks form, not truth.** It confirms a package is well-formed: structure, references, files present. It never confirms that the scenario is right.
+>
+> Getting the scenario right is the author's job.
+
+A package carries only its own assets. A layer that lives in the host application's own catalogue is not part of the format; whoever records a replay sets it up in the host by hand.
+
 ## 2. Design principles
 
 The format is strict about the envelope and about playback, and treats data payloads as opaque. The test for any feature: would two independent players produce the same replay from the same file? If yes it is core; if no it is an extension or an ignorable effect.
@@ -285,8 +296,6 @@ Players MUST compute local positions from this definition, not from flat-earth s
 **`scene.anchors`** names fixed positions that shots point the camera at. Each value is a position in any form from section 5 except an entity.
 
 **`scene.ready`** lists what must be loaded before playback starts: `{"assets": [...], "entities": [...]}`.
-
-Where a moment is also visible in the data (a rope that disappears, a polygon that turns on), a validator SHOULD check that the two agree.
 
 ## 9. Context, takes, assumptions and outcomes
 
@@ -583,7 +592,7 @@ There are four levels of consumer, each including the one before, so that a pack
 | 2 | Player | Level 1 plus cuts and shots | Hold the clock still until the first shot begins. Play a cut with correct timing, clock and camera. Show core overlays. Honour `handoff` and `extensionsRequired`. |
 | 3 | Full player | Level 2 plus widgets and effects | Show all standard widgets and effects, and honour reduced motion. |
 
-A validator checks a package independently of any player:
+A validator checks a package independently of any player. It checks form, not truth (section 1):
 
 - the manifest matches the JSON Schema for its `dtsr` version;
 - every id that is referenced exists (assets, takes, moments, anchors, cameras, widgets, sources, metrics, subjects, risks);
@@ -666,5 +675,6 @@ Not yet validated: no player implements this draft. The False Alarm manifest pas
 - A camera may be given as two positions, `eye` and `target`.
 - The starting clock is defined: held still until the first shot, then the epoch at real time unless the shot says otherwise.
 - Interaction is a stated non-goal.
+- Section 1 states that the format drives a player only: it does not simulate or check the story. The suggestion that a validator compare moments with the data is removed.
 - Animations inside a model are defined: looped, driven by simulation time, and appearance only.
 - The 20 MB and 1,000-entity recommendation is replaced by guidance on sparse sampling and on the number of animated models on screen.
