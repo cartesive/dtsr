@@ -1,5 +1,5 @@
 {
-  "dtsr": "0.1",
+  "dtsr": "0.2",
   "id": "false-alarm",
   "title": "False Alarm (Second Take)",
   "summary": "A loaded fuel tanker at a river wharf as the river floods, replayed three ways.",
@@ -32,6 +32,7 @@
     },
     "scene": {
       "type": "czml", "role": "context", "href": "data/brisbane/scene.czml",
+      "basis": "reconstructed", "basisNote": "Wharf, dolphins and river banks placed from OpenStreetMap; not surveyed.",
       "extensions": { "terria": { "id": "brisbane-scene" } }
     },
     "wharf-model": {
@@ -40,10 +41,12 @@
     },
     "take-a": {
       "type": "czml", "role": "take", "href": "data/brisbane/take_a.czml",
+      "basis": "illustrative", "basisNote": "Timeline from the report; track traced by hand; rope colour follows the illustrative current curve.",
+      "encodings": [{ "channel": "color", "meaning": "Rope colour follows the river current.", "series": "current", "basis": "illustrative" }],
       "extensions": { "terria": { "id": "brisbane-take-a" } }
     },
     "take-c": {
-      "type": "czml", "role": "take", "href": "data/brisbane/take_c.czml",
+      "type": "czml", "role": "take", "href": "data/brisbane/take_c.czml", "basis": "illustrative",
       "extensions": { "terria": { "id": "brisbane-take-c" } }
     },
     "tanker-model": { "type": "gltf", "role": "dependency", "href": "models/brisbane/tanker.glb", "usedBy": ["take-a"] },
@@ -89,19 +92,18 @@
   },
 
   "takes": {
-    "A": { "label": "Take A · Based on a real event", "basis": "observed", "assets": ["take-a"],
-           "description": "The rule holds and the ship stays. Timeline from the investigation report; the track is approximate.",
-           "production": { "method": "hand-traced" } },
-    "B": { "label": "Take B · Illustrative", "basis": "illustrative", "assets": ["take-a"],
+    "A": { "label": "Take A", "basisNote": "Based on a real event", "assets": ["take-a"],
+           "description": "The rule holds and the ship stays. Timeline from the investigation report; the track is traced by hand." },
+    "B": { "label": "Take B", "basis": "illustrative", "assets": ["take-a"],
            "divergesAt": "P5DT7H29M30S", "change": "Wait for proof: act only once the alarm is certain." },
-    "C": { "label": "Take C · Illustrative", "basis": "illustrative", "assets": ["take-c"],
+    "C": { "label": "Take C", "basis": "illustrative", "assets": ["take-c"],
            "divergesAt": { "moment": "depart" }, "change": "Leave on an early, uncertain sign, while the water at the wharf still looks normal." }
   },
 
   "assumptions": [
     { "id": "timeline", "basis": "observed", "source": "report", "appliesTo": ["A"],
       "statement": "The Take A timeline is from the investigation report." },
-    { "id": "track", "basis": "approximate", "source": "report", "appliesTo": ["take-a"],
+    { "id": "track", "basis": "reconstructed", "source": "report", "appliesTo": ["take-a"],
       "statement": "The ship's track is traced by hand from the report's account." },
     { "id": "current", "basis": "illustrative", "appliesTo": ["current"],
       "statement": "The current curve between the reported points is illustrative." },

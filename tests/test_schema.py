@@ -1,4 +1,4 @@
-"""Checks the DTSR 0.1 schema: the False Alarm manifest must pass, broken variants must fail.
+"""Checks the DTSR 0.2 schema: the False Alarm manifest must pass, broken variants must fail.
 
 Run from the repository root: python3 tests/test_schema.py
 Needs the jsonschema package.
@@ -6,7 +6,7 @@ Needs the jsonschema package.
 import json, copy, sys, pathlib
 from jsonschema import Draft202012Validator
 ROOT=pathlib.Path(__file__).resolve().parent.parent
-schema=json.load(open(sys.argv[1] if len(sys.argv)>1 else ROOT/"schema/dtsr-0.1.schema.json"))
+schema=json.load(open(sys.argv[1] if len(sys.argv)>1 else ROOT/"schema/dtsr-0.2.schema.json"))
 good=json.load(open(sys.argv[2] if len(sys.argv)>2 else ROOT/"examples/false-alarm/manifest.json"))
 Draft202012Validator.check_schema(schema)
 V=Draft202012Validator(schema)
@@ -15,6 +15,9 @@ print("manifest errors:",len(errs))
 for e in errs[:10]: print("  ",list(e.absolute_path),e.message[:120])
 def metric(d,t,i): return next(m for m in d["outcomes"]["byTake"][t]["metrics"] if m["id"]==i)
 def shot(d,i): return next(s for s in d["shots"] if s["id"]==i)
+SIM={"model":"boids-crowd","version":"1.2","seed":37,"ensemble":{"runs":200,"run":37,"selection":"worst-case"}}
+def sim(d,**over):
+    p=copy.deepcopy(SIM); p.update(over); d["assets"]["take-c"].update(basis="simulated",production=p)
 cases={
  "missing metadata": lambda d: d.pop("metadata"),
  "no authors": lambda d: d["metadata"].pop("authors"),
@@ -47,6 +50,15 @@ cases={
  "empty subject list": lambda d: metric(d,"A","breakaway-cost").__setitem__("subject",[]),
  "bad relation": lambda d: d["metadata"].__setitem__("related",[{"id":"x","relation":"sequel"}]),
  "video href escapes package": lambda d: d["cuts"]["hero"].__setitem__("video",{"href":"../hero.mp4"}),
+ "version 0.1": lambda d: d.__setitem__("dtsr","0.1"),
+ "old basis word": lambda d: d["assets"]["current"].__setitem__("basis","modelled"),
+ "counting asset without basis": lambda d: d["assets"]["take-a"].pop("basis"),
+ "simulated without production": lambda d: d["assets"]["take-c"].__setitem__("basis","simulated"),
+ "production without model": lambda d: d["assets"]["take-c"].update(basis="simulated",production={"seed":8}),
+ "ensemble without selection": lambda d: sim(d,ensemble={"runs":200,"run":37}),
+ "bad ensemble selection": lambda d: sim(d,ensemble={"runs":200,"run":37,"selection":"scariest"}),
+ "bad metric scope": lambda d: metric(d,"C","misses").__setitem__("scope","all"),
+ "encoding without meaning": lambda d: d["assets"]["take-a"].__setitem__("encodings",[{"channel":"color"}]),
 }
 ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","x-sparkle"),
     "unknown top-level member": lambda d: d.__setitem__("audio",{}),
@@ -60,7 +72,12 @@ ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setite
     "unknown metric kind": lambda d: metric(d,"C","misses").__setitem__("kind","emissions"),
     "cut with a video": lambda d: d["cuts"]["hero"].__setitem__("video",{"href":"https://example.org/hero.mp4","version":"0.4"}),
     "related scenario": lambda d: d["metadata"].__setitem__("related",[{"id":"ravenhall","relation":"related"}]),
-    "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")]}
+    "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")],
+    "dependency without basis": lambda d: d["assets"]["wharf-model"].pop("basis"),
+    "simulated run of many": lambda d: sim(d),
+    "metric across the ensemble": lambda d: metric(d,"C","misses").__setitem__("scope","ensemble"),
+    "rating across the ensemble": lambda d: d["outcomes"]["byTake"]["C"]["ratings"]["miss"].__setitem__("scope","ensemble"),
+    "take with no stated basis": lambda d: d["takes"]["B"].pop("basis")}
 bad=0
 for n,f in cases.items():
     d=copy.deepcopy(good); f(d); r=not V.is_valid(d); bad+=r; print("reject" if r else "MISSED",n)

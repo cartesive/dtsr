@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/dtsr/0.1/manifest.schema.json",
-  "title": "DTSR manifest, draft 0.1",
+  "$id": "https://example.org/dtsr/0.2/manifest.schema.json",
+  "title": "DTSR manifest, draft 0.2",
   "description": "Digital Twin Scenario Replay manifest (manifest.json at the root of a .dtsr package). Unknown members are allowed everywhere, because readers must ignore what they do not recognise. This schema checks shape only; that referenced ids exist is a validator's job.",
   "type": "object",
   "required": ["dtsr", "id", "title", "metadata", "assets", "scene", "takes"],
   "properties": {
-    "dtsr": { "type": "string", "pattern": "^0\\.1(\\.\\d+)?$", "description": "Format version." },
+    "dtsr": { "type": "string", "pattern": "^0\\.2(\\.\\d+)?$", "description": "Format version." },
     "id": { "$ref": "#/$defs/id" },
     "title": { "type": "string", "minLength": 1 },
     "summary": { "type": "string" },
@@ -34,8 +34,9 @@
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
     "extensions": { "type": "object", "additionalProperties": { "type": "object" } },
-    "basis": { "enum": ["observed", "approximate", "modelled", "illustrative"] },
+    "basis": { "description": "Where the values came from, strongest first.", "enum": ["observed", "reconstructed", "simulated", "illustrative"] },
     "ease": { "enum": ["linear", "smooth", "in", "out"] },
+    "scope": { "description": "Whether a figure is from the run shown or across all runs.", "enum": ["run", "ensemble"] },
 
     "simTime": {
       "description": "Seconds from scene.clock.epoch, an ISO 8601 duration from the epoch, or a named moment plus an offset.",
@@ -136,6 +137,8 @@
         "hash": { "type": "string", "pattern": "^sha256-[0-9a-f]{64}$" },
         "basis": { "$ref": "#/$defs/basis" },
         "basisNote": { "type": "string" },
+        "production": { "$ref": "#/$defs/production" },
+        "encodings": { "type": "array", "items": { "$ref": "#/$defs/encoding" } },
         "license": { "type": "string" },
         "attribution": { "type": "string" },
         "source": { "type": "string" },
@@ -150,7 +153,12 @@
       },
       "allOf": [
         { "if": { "properties": { "role": { "const": "dependency" } }, "required": ["role"] }, "then": { "required": ["usedBy"] } },
-        { "if": { "properties": { "type": { "const": "series" } }, "required": ["type"] }, "then": { "required": ["unit"] } }
+        { "if": { "properties": { "type": { "const": "series" } }, "required": ["type"] }, "then": { "required": ["unit"] } },
+        { "if": { "not": { "anyOf": [
+              { "properties": { "role": { "const": "dependency" } }, "required": ["role"] },
+              { "properties": { "type": { "const": "imagery-xyz" } }, "required": ["type"] } ] } },
+          "then": { "required": ["basis"] } },
+        { "if": { "properties": { "basis": { "const": "simulated" } }, "required": ["basis"] }, "then": { "required": ["production"] } }
       ]
     },
 
@@ -200,22 +208,48 @@
     },
 
     "take": {
-      "type": "object", "required": ["label", "basis", "assets"],
+      "type": "object", "required": ["label", "assets"],
       "properties": {
         "label": { "type": "string", "minLength": 1 },
-        "basis": { "$ref": "#/$defs/basis" },
+        "basis": { "$ref": "#/$defs/basis", "description": "Basis of the take's premise. Lowers the worked-out basis, never raises it." },
+        "basisNote": { "type": "string" },
         "assets": { "type": "array", "items": { "$ref": "#/$defs/id" } },
         "change": { "type": "string" },
         "divergesAt": { "$ref": "#/$defs/simTime" },
-        "description": { "type": "string" },
-        "production": {
-          "type": "object", "required": ["method"],
-          "properties": {
-            "method": { "enum": ["observed", "hand-traced", "simulated"] },
-            "model": { "type": "string" }, "version": { "type": "string" },
-            "parameters": { "type": "object" }, "seed": { "type": ["integer", "string"] }
-          }
-        }
+        "description": { "type": "string" }
+      }
+    },
+
+    "production": {
+      "description": "How a simulated asset was made.",
+      "type": "object", "required": ["model"],
+      "properties": {
+        "model": { "type": "string", "minLength": 1 }, "version": { "type": "string" },
+        "operator": { "type": "string" }, "date": { "type": "string" },
+        "inputs": { "type": "array", "items": { "type": "string" } },
+        "parameters": { "type": "object" }, "seed": { "type": ["integer", "string"] },
+        "calibration": { "type": "object", "required": ["statement"],
+          "properties": { "statement": { "type": "string" }, "source": { "type": "string" } } },
+        "ensemble": { "$ref": "#/$defs/ensemble" }
+      }
+    },
+    "ensemble": {
+      "description": "This asset is one run of several.",
+      "type": "object", "required": ["runs", "run", "selection"],
+      "properties": {
+        "runs": { "type": "integer", "minimum": 1 },
+        "run": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "minLength": 1 }] },
+        "selection": { "enum": ["median", "typical", "worst-case", "best-case", "hand-picked"] },
+        "criterion": { "type": "string" }
+      }
+    },
+    "encoding": {
+      "description": "What a visual channel in the asset means.",
+      "type": "object", "required": ["channel", "meaning"],
+      "properties": {
+        "channel": { "type": "string", "minLength": 1 }, "meaning": { "type": "string", "minLength": 1 },
+        "series": { "$ref": "#/$defs/id" }, "entities": { "type": "array", "items": { "type": "string" } },
+        "basis": { "$ref": "#/$defs/basis" }
       }
     },
 
@@ -253,6 +287,7 @@
                   "type": "object",
                   "properties": {
                     "likelihood": { "$ref": "#/$defs/likelihood" }, "consequence": { "$ref": "#/$defs/consequence" },
+                    "scope": { "$ref": "#/$defs/scope" },
                     "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
                   } } },
               "metrics": { "type": "array", "items": {
@@ -260,6 +295,7 @@
                 "properties": {
                   "id": { "$ref": "#/$defs/id" }, "name": { "type": "string" }, "value": { "type": ["number", "string"] },
                   "kind": { "type": "string", "description": "cost, delay, safety, or another kind." },
+                  "scope": { "$ref": "#/$defs/scope" },
                   "subject": { "$ref": "#/$defs/subjectRef" }, "risk": { "$ref": "#/$defs/id" },
                   "unit": { "type": "string" }, "note": { "type": "string" }, "basis": { "$ref": "#/$defs/basis" }, "source": { "type": "string" }
                 },
