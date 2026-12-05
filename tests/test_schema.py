@@ -13,6 +13,10 @@ V=Draft202012Validator(schema)
 errs=list(V.iter_errors(good))
 print("manifest errors:",len(errs))
 for e in errs[:10]: print("  ",list(e.absolute_path),e.message[:120])
+others=[p for p in sorted((ROOT/"examples").glob("*/manifest.json")) if len(sys.argv)<3 and p.parent.name!="false-alarm"]
+for p in others:
+    e=list(V.iter_errors(json.load(open(p)))); errs+=e; print(p.parent.name,"errors:",len(e))
+    for x in e[:10]: print("  ",list(x.absolute_path),x.message[:120])
 def metric(d,t,i): return next(m for m in d["outcomes"]["byTake"][t]["metrics"] if m["id"]==i)
 def grade(d): return next(e for e in d["style"]["effects"] if e["type"]=="grade")
 def shot(d,i): return next(s for s in d["shots"] if s["id"]==i)
@@ -87,6 +91,7 @@ ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setite
     "fade out of a shot": lambda d: shot(d,"gone").__setitem__("effects",[{"type":"fade","edge":"out","dur":0.8}]),
     "highlight an entity": lambda d: shot(d,"ropes").__setitem__("effects",[{"type":"highlight","entity":"tanker-a","asset":"take-a","t":1,"until":2.5}]),
     "trail behind an entity": lambda d: shot(d,"gone").__setitem__("effects",[{"type":"trail","entity":"tanker-a","length":600}]),
+    "vivid grade": lambda d: grade(d).__setitem__("mode","vivid"),
     "night grade": lambda d: grade(d).__setitem__("mode","night"),
     "vendor grade mode": lambda d: grade(d).__setitem__("mode","x-noir"),
     "tape on a forward shot": lambda d: shot(d,"gauge").__setitem__("effects",[{"type":"tape"}]),

@@ -1,0 +1,249 @@
+{
+  "dtsr": "0.2",
+  "id": "ravenhall-tipping-bays",
+  "title": "Ravenhall tipping bays",
+  "summary": "One morning shift at a six-bay landfill tipping pad, simulated under three rules for which truck may use which bay.",
+
+  "metadata": {
+    "version": "0.1",
+    "language": "en-AU",
+    "authors": [{ "name": "TODO" }],
+    "owner": "TODO",
+    "license": "TODO",
+    "disclaimer": "A showcase. The site is real; the six-bay pad, the truck arrivals and every result are not site records.",
+    "generator": { "name": "make_czml.py", "version": "TODO" },
+    "type": "operations",
+    "keywords": ["landfill", "queueing", "trucks", "bay-allocation"]
+  },
+
+  "requires": { "view": "3d", "ground": "ellipsoid" },
+
+  "assets": {
+    "photomesh": {
+      "type": "3d-tiles", "role": "context", "redistributable": false, "credential": "google-maps",
+      "href": "https://tile.googleapis.com/v1/3dtiles/root.json",
+      "attribution": "Map data: Google",
+      "basis": "observed", "basisNote": "Photorealistic mesh captured on an earlier, unknown date.",
+      "extensions": { "terria": { "id": "google-3d-tiles", "type": "3d-tiles", "shadows": "NONE" } }
+    },
+    "infrastructure": {
+      "type": "czml", "role": "context", "href": "data/landfill-v5/infrastructure.czml",
+      "basis": "illustrative", "basisNote": "Roads are traced from the mesh; the six-bay pad, gatehouse and signs are a showcase layout placed on the real site.",
+      "extensions": { "terria": { "id": "landfill-infrastructure" } }
+    },
+    "scenario-a": {
+      "type": "czml", "role": "take", "href": "data/landfill-v5/scenario_a.czml",
+      "basis": "simulated",
+      "production": { "model": "landfill-sim (simulate.py)", "seed": 8,
+                      "parameters": { "policy": "dedicated", "shift": "08:00 to 12:00", "serviceMeanSeconds": { "S": 270, "M": 540, "L": 960 }, "serviceSigma": 0.3 } },
+      "encodings": [{ "channel": "color", "meaning": "Truck tint shows size class: green is small, untinted is medium, orange is large." }],
+      "extensions": { "terria": { "id": "landfill-scenario-a", "multiplier": 24 } }
+    },
+    "scenario-b": {
+      "type": "czml", "role": "take", "href": "data/landfill-v5/scenario_b.czml",
+      "basis": "simulated",
+      "production": { "model": "landfill-sim (simulate.py)", "seed": 8,
+                      "parameters": { "policy": "any", "shift": "08:00 to 12:00", "serviceMeanSeconds": { "S": 270, "M": 540, "L": 960 }, "serviceSigma": 0.3 } },
+      "encodings": [{ "channel": "color", "meaning": "Truck tint shows size class: green is small, untinted is medium, orange is large." }],
+      "extensions": { "terria": { "id": "landfill-scenario-b", "multiplier": 24 } }
+    },
+    "scenario-c": {
+      "type": "czml", "role": "take", "href": "data/landfill-v5/scenario_c.czml",
+      "basis": "simulated",
+      "production": { "model": "landfill-sim (simulate.py)", "seed": 8,
+                      "parameters": { "policy": "flexible", "shift": "08:00 to 12:00", "serviceMeanSeconds": { "S": 270, "M": 540, "L": 960 }, "serviceSigma": 0.3 } },
+      "encodings": [{ "channel": "color", "meaning": "Truck tint shows size class: green is small, untinted is medium, orange is large." }],
+      "extensions": { "terria": { "id": "landfill-scenario-c", "multiplier": 24 } }
+    },
+    "site-surface-model": { "type": "gltf", "role": "dependency", "href": "models/landfill-v5/site_surface.glb", "usedBy": ["infrastructure"] },
+    "gatehouse-model": { "type": "gltf", "role": "dependency", "href": "models/landfill-v5/gatehouse.glb", "usedBy": ["infrastructure"] },
+    "bay-model": { "type": "gltf", "role": "dependency", "href": "models/landfill-v5/tipping_bay.glb", "usedBy": ["infrastructure"] },
+    "truck-model": { "type": "gltf", "role": "dependency", "href": "models/landfill-v5/truck_sideloader.gltf", "usedBy": ["scenario-a", "scenario-b", "scenario-c"] },
+    "mound-model": { "type": "gltf", "role": "dependency", "href": "models/landfill-v5/waste_mound.glb", "usedBy": ["scenario-a", "scenario-b", "scenario-c"] }
+  },
+
+  "scene": {
+    "frame": { "origin": [144.7288, -37.79], "bearing": 0 },
+    "clock": { "epoch": "2026-11-01T21:00:00Z", "end": 15000, "timeZone": "Australia/Melbourne" },
+    "moments": {
+      "shiftStart": { "at": 0, "label": "Shift starts, 8:00 am" },
+      "peak": { "at": 5400, "label": "Morning peak, 9:30 am" },
+      "queueCompare": { "at": 10920, "label": "11:02 am: eight trucks queued under the dedicated rule, almost none under the flexible rule" }
+    },
+    "anchors": {
+      "pad": { "lonLatHeight": [144.72838, -37.79009, 102] },
+      "queue": { "lonLatHeight": [144.729255, -37.790226, 100] },
+      "road": { "lonLatHeight": [144.73221, -37.789096, 88] },
+      "exit": { "lonLatHeight": [144.730255, -37.789005, 95] }
+    },
+    "ready": { "assets": ["infrastructure", "scenario-a", "scenario-c"] }
+  },
+
+  "context": {
+    "summary": "Trucks turn in from the service road, weigh in, climb the sealed entry road, queue behind the pad, are called to one of six bays, tip over the face and leave by the loop road. The same 132 trucks arrive in every take.",
+    "place": "Melbourne Regional Landfill, Ravenhall, Victoria",
+    "window": [0, 15000],
+    "assets": ["photomesh", "infrastructure"]
+  },
+
+  "takes": {
+    "A": { "label": "Dedicated bays", "assets": ["scenario-a"], "divergesAt": 0,
+           "change": "Small trucks only in bays 2 and 3; medium and large only in bays 1, 4, 5 and 6." },
+    "B": { "label": "Any free bay", "assets": ["scenario-b"], "divergesAt": 0,
+           "change": "Any truck takes any free bay, first come, first served." },
+    "C": { "label": "Flexible bays", "assets": ["scenario-c"], "divergesAt": 0,
+           "change": "Small trucks prefer bays 2 and 3 but may use any; the others prefer bays 1, 4, 5 and 6." }
+  },
+
+  "assumptions": [
+    { "id": "arrivals", "basis": "illustrative", "appliesTo": ["scenario-a", "scenario-b", "scenario-c"],
+      "statement": "Arrivals are drawn at random from an assumed morning profile, not from site records. The same 132 arrivals are used in every take." },
+    { "id": "service", "basis": "illustrative", "appliesTo": ["scenario-a", "scenario-b", "scenario-c"],
+      "statement": "Small trucks tip in about 4.5 minutes, medium in 9 and large in 16." },
+    { "id": "layout", "basis": "illustrative", "appliesTo": ["infrastructure"],
+      "statement": "The six-bay pad is a showcase layout, not the site's current arrangement." }
+  ],
+
+  "subjects": {
+    "small": { "name": "Small trucks", "kind": "vehicle", "count": 60 },
+    "medium": { "name": "Medium trucks", "kind": "vehicle", "count": 49 },
+    "large": { "name": "Large trucks", "kind": "vehicle", "count": 23 },
+    "bays-2-3": { "name": "Bays 2 and 3", "kind": "equipment", "count": 2,
+                  "entities": [{ "asset": "infrastructure", "entity": "bay-model-2" }, { "asset": "infrastructure", "entity": "bay-model-3" }] }
+  },
+
+  "outcomes": {
+    "verdict": "Reserving bays 2 and 3 for small trucks is not a good result on its own. With the same 132 trucks, the dedicated rule pushes the average wait up 82% and the longest wait to 31.9 minutes, because medium and large trucks are squeezed onto four bays while bays 2 and 3 sit idle for 110 minutes with trucks still queued. The flexible rule keeps the small-truck preference, gives small trucks the shortest wait of the three and brings the overall average down to 3.7 minutes.",
+    "byTake": {
+      "A": { "basis": "simulated", "summary": "Average wait 7.0 minutes; longest 31.9; bays 2 and 3 idle for 110 minutes while trucks queued.",
+             "metrics": [
+               { "id": "served", "name": "Trucks served", "value": 132, "unit": "trucks" },
+               { "id": "avg-wait", "name": "Average wait", "kind": "delay", "value": 7.0, "unit": "min" },
+               { "id": "avg-wait-small", "name": "Average wait, small", "kind": "delay", "value": 2.4, "unit": "min", "subject": "small" },
+               { "id": "avg-wait-medium", "name": "Average wait, medium", "kind": "delay", "value": 10.9, "unit": "min", "subject": "medium" },
+               { "id": "avg-wait-large", "name": "Average wait, large", "kind": "delay", "value": 11.1, "unit": "min", "subject": "large" },
+               { "id": "longest-wait", "name": "Longest wait", "kind": "delay", "value": 31.9, "unit": "min" },
+               { "id": "peak-queue", "name": "Peak queue", "value": 12, "unit": "trucks" },
+               { "id": "waits-over-15", "name": "Waits over 15 minutes", "value": 19, "unit": "trucks" },
+               { "id": "idle-while-queued", "name": "Bay-idle time while trucks queued", "value": 110, "unit": "min", "subject": "bays-2-3" },
+               { "id": "time-on-site", "name": "Average time on site", "kind": "delay", "value": 22.4, "unit": "min" }
+             ] },
+      "B": { "basis": "simulated", "summary": "Average wait 3.9 minutes; longest 14.5.",
+             "metrics": [
+               { "id": "served", "name": "Trucks served", "value": 132, "unit": "trucks" },
+               { "id": "avg-wait", "name": "Average wait", "kind": "delay", "value": 3.9, "unit": "min" },
+               { "id": "avg-wait-small", "name": "Average wait, small", "kind": "delay", "value": 3.8, "unit": "min", "subject": "small" },
+               { "id": "avg-wait-medium", "name": "Average wait, medium", "kind": "delay", "value": 4.2, "unit": "min", "subject": "medium" },
+               { "id": "avg-wait-large", "name": "Average wait, large", "kind": "delay", "value": 3.5, "unit": "min", "subject": "large" },
+               { "id": "longest-wait", "name": "Longest wait", "kind": "delay", "value": 14.5, "unit": "min" },
+               { "id": "peak-queue", "name": "Peak queue", "value": 8, "unit": "trucks" },
+               { "id": "waits-over-15", "name": "Waits over 15 minutes", "value": 0, "unit": "trucks" },
+               { "id": "idle-while-queued", "name": "Bay-idle time while trucks queued", "value": 31, "unit": "min" },
+               { "id": "time-on-site", "name": "Average time on site", "kind": "delay", "value": 19.3, "unit": "min" }
+             ] },
+      "C": { "basis": "simulated", "summary": "Average wait 3.7 minutes; longest 15.3; small trucks wait 2.9 minutes.",
+             "metrics": [
+               { "id": "served", "name": "Trucks served", "value": 132, "unit": "trucks" },
+               { "id": "avg-wait", "name": "Average wait", "kind": "delay", "value": 3.7, "unit": "min" },
+               { "id": "avg-wait-small", "name": "Average wait, small", "kind": "delay", "value": 2.9, "unit": "min", "subject": "small" },
+               { "id": "avg-wait-medium", "name": "Average wait, medium", "kind": "delay", "value": 4.8, "unit": "min", "subject": "medium" },
+               { "id": "avg-wait-large", "name": "Average wait, large", "kind": "delay", "value": 3.5, "unit": "min", "subject": "large" },
+               { "id": "longest-wait", "name": "Longest wait", "kind": "delay", "value": 15.3, "unit": "min" },
+               { "id": "peak-queue", "name": "Peak queue", "value": 7, "unit": "trucks" },
+               { "id": "waits-over-15", "name": "Waits over 15 minutes", "value": 1, "unit": "trucks" },
+               { "id": "idle-while-queued", "name": "Bay-idle time while trucks queued", "value": 31, "unit": "min" },
+               { "id": "time-on-site", "name": "Average time on site", "kind": "delay", "value": 19.2, "unit": "min" }
+             ] }
+    }
+  },
+
+  "widgets": {
+    "siteClock": { "type": "clock", "title": "Site time", "format": "HH:mm:ss" }
+  },
+
+  "cameras": {
+    "crane": { "target": "queue", "heading": [285, 312], "pitch": [-24, -34], "range": [300, 200] }
+  },
+
+  "style": {
+    "letterbox": true,
+    "hostUi": false,
+    "ease": "smooth",
+    "effects": [{ "type": "vignette" }],
+    "credit": "Map data: Google · Built on TerriaJS and CesiumJS"
+  },
+
+  "cuts": { "trailer": { "shots": "*" } },
+
+  "intro": { "settle": 5, "hostUiBeat": 1.5 },
+
+  "shots": [
+    { "id": "establishing", "dur": 6, "take": "A",
+      "clock": { "at": 180, "rate": 40 },
+      "camera": { "target": "pad", "heading": [272, 300], "pitch": [-44, -30], "range": [1150, 560] },
+      "show": [{ "widget": "siteClock" }],
+      "titles": [{ "t": 0.48, "text": "Ravenhall landfill", "sub": "Monday · 8:00 am" },
+                 { "t": 3.3, "text": "132 trucks. Six bays. One morning." }] },
+
+    { "id": "road", "dur": 6, "take": "A",
+      "clock": { "at": 2418, "rate": 1 },
+      "camera": { "target": { "entity": "truck-A-M-06", "asset": "scenario-a" }, "heading": [228, 258], "pitch": [-24, -11], "range": [75, 26] },
+      "show": [{ "widget": "siteClock" }],
+      "titles": [{ "t": 0.6, "text": "Every truck tracked.", "sub": "Every minute counted" }],
+      "extensions": { "authoring": { "query": "First truck within 60 m of the anchor 'road', scanning forward from 08:40 in 6 s steps." } } },
+
+    { "id": "exit", "dur": 6, "take": "A",
+      "clock": { "at": 2532, "rate": 3 },
+      "camera": { "target": { "entity": "truck-A-M-03", "asset": "scenario-a" }, "heading": [335, 390], "pitch": [-64, -52], "range": [190, 130] },
+      "show": [{ "widget": "siteClock" }],
+      "titles": [{ "t": 0.6, "text": "Three scenarios. Same site. Same trucks.", "sub": "One rule changes each time" }],
+      "extensions": { "authoring": { "query": "First truck within 60 m of the anchor 'exit', scanning forward from 08:42 in 6 s steps." } } },
+
+    { "id": "queue", "dur": 6, "take": "A",
+      "clock": { "at": { "moment": "queueCompare" }, "rate": 40 },
+      "camera": "crane",
+      "show": [{ "widget": "siteClock" }],
+      "titles": [{ "t": 0.48, "text": "The rule: bays 2 and 3 for small trucks only.", "sub": "Longest wait · 31.9 minutes" }] },
+
+    { "id": "slow-motion", "dur": 7.5, "take": "A",
+      "clock": { "at": 11161.5, "rate": [[0, 10], [1.65, 0.35, "smooth"], [6, 0.35], [7.5, 12, "smooth"]] },
+      "camera": { "target": { "entity": "truck-A-M-39", "asset": "scenario-a" }, "heading": [246, 302], "pitch": [-8, -15], "range": [34, 21] },
+      "show": [{ "widget": "siteClock" }],
+      "effects": [{ "type": "grade", "mode": "vivid" }],
+      "titles": [{ "t": 1.5, "text": "Slow it down. Miss nothing." }],
+      "extensions": { "authoring": { "query": "First truck to come within 16 m of a bay, scanning forward from 11:06 in 3 s steps; start when its turn on the spot ends." } } },
+
+    { "id": "rewind", "dur": 3.4, "take": "A",
+      "clock": { "to": { "moment": "shiftStart" } },
+      "camera": { "target": "pad", "heading": [300, 284], "pitch": [-32, -38], "range": [600, 760] },
+      "show": [{ "widget": "siteClock" }],
+      "effects": [{ "type": "tape" }, { "type": "grade", "mode": "desaturate" }],
+      "titles": [{ "t": 0.17, "text": "Rewind.", "place": "center" }] },
+
+    { "id": "replay", "dur": 6.5, "take": "C",
+      "clock": { "at": { "moment": "queueCompare" }, "rate": 40 },
+      "camera": "crane",
+      "show": [{ "widget": "siteClock" }],
+      "titles": [{ "t": 0.39, "text": "Same 132 trucks. One rule changed.", "sub": "Average wait · 7.0 → 3.7 minutes" }] },
+
+    { "id": "end-card", "dur": 6, "take": "C",
+      "clock": { "rate": 60 },
+      "camera": { "target": "pad", "heading": [300, 330], "pitch": [-28, -26], "range": [520, 660] },
+      "titles": [{ "t": 0.3, "text": "Your system. Your data.", "place": "center" },
+                 { "t": 3, "text": "You’ve never seen it like this.", "place": "center" }] }
+  ],
+
+  "handoff": {
+    "take": "C", "rate": 24,
+    "camera": { "target": { "lonLatHeight": [144.7283850950822, -37.7900904371733, 102.05884955147671] }, "heading": 285, "pitch": -38, "range": 520 },
+    "message": "Your turn. Drag the timeline."
+  },
+
+  "extensions": {
+    "terria": {
+      "workbench": ["photomesh", "infrastructure", "scenario-c"],
+      "timeline": "scenario-c",
+      "baseMap": "basemap-openstreetmap"
+    }
+  }
+}

@@ -405,7 +405,7 @@
         { "if": { "properties": { "type": { "const": "fade" } } }, "then": { "required": ["edge"] } },
         { "if": { "properties": { "type": { "enum": ["highlight", "trail"] } } }, "then": { "required": ["entity"] } },
         { "if": { "properties": { "type": { "const": "grade" } } },
-          "then": { "properties": { "mode": { "anyOf": [{ "enum": ["time-of-day", "night", "desaturate"] }, { "pattern": "^x-" }] } } } }
+          "then": { "properties": { "mode": { "anyOf": [{ "enum": ["time-of-day", "night", "desaturate", "vivid"] }, { "pattern": "^x-" }] } } } }
       ],
       "properties": {
         "type": { "anyOf": [

@@ -9,6 +9,7 @@ This repository holds the draft specification (this file), its JSON Schema and o
 | `README.md` | The specification |
 | `schema/dtsr-0.2.schema.json` | JSON Schema (draft 2020-12) for a manifest |
 | `examples/false-alarm/manifest.json` | The False Alarm replay as a manifest. Its data files are not included. |
+| `examples/ravenhall/manifest.json` | The Ravenhall tipping-bay trailer as a manifest: three simulated takes. Its data files are not included. |
 | `tests/test_schema.py` | Checks the example passes the schema and that broken variants fail |
 | `tools/basis.py` | Reference implementation of the basis rule (section 9) |
 | `tests/test_basis.py` | Checks the basis rule against the example and small made-up manifests |
@@ -18,7 +19,7 @@ This repository holds the draft specification (this file), its JSON Schema and o
 
 A `.dtsr` package describes one digital twin scenario so that different players replay it the same way and a text-only reader can summarise it. It bundles or references the data (CZML, glTF, tiles, time series) and adds what those formats lack: shared context, alternative takes, assumptions, outcomes, and a timed shot list of camera, clock and captions.
 
-This draft is derived from two hand-built replays running on TerriaJS: the Ravenhall tipping-bay trailer and False Alarm. No player implements it yet, and only False Alarm has been transcribed into a manifest.
+This draft is derived from two hand-built replays running on TerriaJS: the Ravenhall tipping-bay trailer and False Alarm. No player implements it yet. Both have been transcribed into manifests.
 
 In scope:
 
@@ -96,7 +97,7 @@ These value types are used throughout the manifest. They are fixed by the spec, 
 
 **Units.** Lengths are metres. Angles are degrees. Durations are seconds.
 
-**Camera angles.** `heading` is the compass direction the camera faces, clockwise from north. `pitch` is negative when looking down. `range` is the distance from the target.
+**Camera angles.** `heading` is the compass direction the camera faces, clockwise from north. `pitch` is negative when looking down. `range` is the distance from the target. Headings are not wrapped: `[335, 390]` turns clockwise through north.
 
 **Positions.** A position is one of:
 
@@ -245,7 +246,7 @@ A player MUST show the ensemble beside the take's tag while the asset is visible
 
 **Model animation.** A glTF model may carry its own animation, such as turning blades or a walk cycle, and one model file may be placed many times by a CZML asset.
 
-- **Playback.** A player plays a model's animations looped and drives them from simulation time, so they stop when time stops and run backwards on a rewind.
+- **Playback.** A player plays a model's animations looped and drives them from simulation time, so they stop when time stops and run backwards on a rewind. An asset may turn them off, as CZML does with `runAnimations: false`, and the asset's setting wins.
 - **Appearance only.** An animation inside a model says what a thing looks like, like the model itself. Anything the viewer should believe, such as how fast a turbine turns, whether it has stopped or which way water flows, MUST be in the data. CZML can set a model's moving parts over time (node transformations and articulations) when that is needed.
 - **Cosmetic limits.** Copies of one model loop in step with each other, and a walk cycle is not matched to the speed of its path. A player MAY vary either.
 
@@ -463,6 +464,8 @@ A cut MAY name a rendered video of itself: `"video": {"href": "https://example.o
 
 **Starting clock.** A first shot that sets no time starts at the epoch, and one that sets no rate runs at real time (rate 1). While assets load and during the intro, a player MUST hold simulation time still at the first shot's starting time; time first moves on the first frame of the first shot, so a recording shows no jump.
 
+**Clock bounds.** Simulation time stays between 0 and `scene.clock.end`. A rate that would carry it past either end holds it there.
+
 **Shots in more than one cut.** A shot that sets no `clock.at` continues from whatever precedes it, which can differ between cuts. A shot used in more than one cut SHOULD set `clock.at` unless that is intended.
 
 **Camera objects** always look at a target, in one of two forms. The orbit form looks at the target from a compass direction and a distance. The two-point form stands at one position and looks at another.
@@ -483,12 +486,12 @@ An entity with a position and no graphics is a valid `eye` or `target`. A walk t
 
 When an entity is not available at the current time, or `eye` and `target` coincide, the camera holds its last view.
 
-**`titles`** is a list of `{t, text, sub, place, until}`. `place` is `lower` (default) or `center`. A title stays until the next title, its `until` time, or the end of the shot, whichever is first.
+**`titles`** is a list of `{t, text, sub, place, until}`. Titles are plain text: a figure in a title is typed by the author and is not linked to `outcomes`, and there is no template syntax. `place` is `lower` (default) or `center`. A title stays until the next title, its `until` time, or the end of the shot, whichever is first.
 
 **State between shots.** Nothing carries over from one shot to the next except:
 
 - simulation time and rate, when the next shot does not set them;
-- a widget's internal state, when the same widget is shown in consecutive shots.
+- a widget, when the same widget is shown in consecutive shots: it stays on screen with its state and does not re-enter. A widget that should stay up through a replay is listed in each shot.
 
 ## 11. Widgets, effects and style
 
@@ -521,7 +524,7 @@ A widget that shows a series or an outcome figure MUST show that item's basis. A
 | --- | --- | --- |
 | `letterbox` | Black bars above and below; their absence marks the live view | none |
 | `vignette` | Darkened corners | none |
-| `grade` | A colour grade | `mode`: `time-of-day` (follows the clock), `night` or `desaturate` |
+| `grade` | A colour grade | `mode`: `time-of-day` (follows the clock), `night`, `desaturate` or `vivid` (more contrast and saturation) |
 | `tape` | A video-tape transport: scan lines, jitter and a "◀◀ REW" or "FF ▶▶" legend | `counter` |
 | `shake` | A brief camera shudder | `on` or `t` |
 | `flash` | A single white flash | `on` or `t` |
@@ -564,6 +567,8 @@ When the viewer stops a replay early, the player restores the same state without
 - A reader MUST ignore extensions it does not know.
 - Vendor extensions use an `x-` prefix, for example `x-cartesive-rain`.
 - `extensionsRequired` lists extensions without which the replay would be wrong. A player that lacks one MUST refuse to play and say why.
+
+The `authoring` extension holds notes for whoever builds the package, such as the search that produced an entity id and a start time: `{"query": "First truck within 60 m of the entry road after 08:40"}`. Players ignore it. The authoring tool resolves every such search before the manifest is written, and keeping the result true to the data is the author's job.
 
 The `terria` extension carries what TerriaJS needs and nothing else does: catalog ids and traits per asset, workbench order, which item drives the timeline, and the base map.
 
@@ -632,9 +637,7 @@ These are undecided in draft 0.2. The first two affect every manifest.
 
 - [ ] **Simulation time notation.** Three forms are allowed. Should authored times be ISO durations or plain seconds, with moment references kept either way?
 - [ ] **Titles across cuts.** A title cannot currently span two shots. Should titles be their own track on the cut's timeline instead of belonging to a shot?
-- [ ] **Outcome values in titles.** Titles such as "Average wait · 7.0 → 3.7 minutes" repeat outcome figures. Is a small template syntax worth adding?
 - [ ] **Easing list.** Are `linear`, `smooth`, `in` and `out` enough? One existing shot uses a squared smoothstep.
-- [ ] **Authoring queries.** Ravenhall finds its trucks by searching the data at run time. The proposal is that the build tool resolves these and keeps the query text in an ignorable `authoring` member. Ravenhall has not been transcribed to test this.
 - [ ] **Series limits.** Only evenly spaced scalar series are defined.
 - [ ] **2D playback.** Is a cut meaningful in a 2D view, or is `requires.view` always `3d` when there are shots?
 - [ ] **Registration.** The `.dtsr` extension and the media type are proposals only.
@@ -658,7 +661,7 @@ Not yet validated: no player implements this draft. The False Alarm manifest pas
 - A take's `label` is its name only. The player adds the tag.
 - Assets gain `encodings`; metrics and ratings gain `scope`.
 - Effects are named by how they look. `rewind` and `fast-forward` are replaced by one `tape` effect with no direction, and the `look` member is removed. Direction and speed come from the shot's clock and are a core overlay.
-- New effects: `vignette`, `fade`, `highlight` and `trail`. `grade` gains the modes `night` and `desaturate`.
+- New effects: `vignette`, `fade`, `highlight` and `trail`. `grade` gains the modes `night`, `desaturate` and `vivid`.
 - The `flow` effect is removed. Moving water and the like are assets.
 - A camera may be given as two positions, `eye` and `target`.
 - The starting clock is defined: held still until the first shot, then the epoch at real time unless the shot says otherwise.
