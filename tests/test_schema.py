@@ -86,6 +86,7 @@ ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setite
     "night grade": lambda d: grade(d).__setitem__("mode","night"),
     "vendor grade mode": lambda d: grade(d).__setitem__("mode","x-noir"),
     "tape on a forward shot": lambda d: shot(d,"gauge").__setitem__("effects",[{"type":"tape"}]),
+    "0.1 production on a take is tolerated": lambda d: d["takes"]["A"].__setitem__("production",{"method":"hand-traced"}),
     "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")],
     "dependency without basis": lambda d: d["assets"]["wharf-model"].pop("basis"),
     "simulated run of many": lambda d: sim(d),

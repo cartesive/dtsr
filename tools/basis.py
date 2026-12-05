@@ -1,9 +1,10 @@
 """Reference implementation of the DTSR 0.2 basis rule: a take is labelled by its weakest part.
 
 Run: python3 tools/basis.py <manifest.json>
-Prints each take's tag, the scenario's tag and any problems. Exits 1 if there are problems.
+Prints each take's tag, the scenario's tag, then any problems and warnings. Exits 1 if there are problems.
+It checks the basis rule only; check the manifest against the JSON Schema first.
 """
-import json, sys
+import json, sys, numbers
 
 ORDER=("observed","reconstructed","simulated","illustrative")  # strongest first
 
@@ -56,16 +57,20 @@ def scenario_basis(manifest):
     return weakest(parts)
 
 def tag(basis,partly):
+    if partly and rank(basis)==0: raise ValueError("nothing is stronger than %s, so it cannot be partly" % basis)
     rank(basis)
     return ("PARTLY " if partly else "")+basis.upper()
 
 def problems(manifest):
     found=[]
     for tid,take in manifest.get("takes",{}).items():
-        stated=take.get("basis")
-        parts=take_parts(manifest,tid)
-        if stated is not None and parts and rank(stated)<rank(weakest(parts)[0]):
-            found.append("take %s states %s but has a part that is %s" % (tid,stated,weakest(parts)[0]))
+        try:
+            take_basis(manifest,tid)
+            stated,parts=take.get("basis"),take_parts(manifest,tid)
+            if stated is not None and parts and rank(stated)<rank(weakest(parts)[0]):
+                found.append("take %s states %s but has a part that is %s" % (tid,stated,weakest(parts)[0]))
+        except ValueError as e:
+            found.append(str(e))
     for aid,a in manifest.get("assets",{}).items():
         # An asset's basis is the weakest thing inside the file, so no encoding may be weaker than it.
         for enc in a.get("encodings",[]):
@@ -75,18 +80,40 @@ def problems(manifest):
                 found.append("asset %s is %s but has an encoding that is %s" % (aid,a["basis"],weakest(inside)[0]))
         e=a.get("production",{}).get("ensemble",{})
         run,runs=e.get("run"),e.get("runs")
-        if isinstance(run,int) and isinstance(runs,int) and run>runs:
-            found.append("asset %s is run %d of %d" % (aid,run,runs))
+        if all(isinstance(n,numbers.Real) and not isinstance(n,bool) for n in (run,runs)) and run>runs:
+            found.append("asset %s is run %g of %g" % (aid,run,runs))
+    # A widget must show the basis of each figure it shows, so each needs one of its own or its take's.
+    by_take=manifest.get("outcomes",{}).get("byTake",{})
+    for wid,w in manifest.get("widgets",{}).items():
+        for ref in w.get("metrics",[]):
+            tid,_,mid=ref.partition(".")
+            o=by_take.get(tid,{})
+            metric=next((x for x in o.get("metrics",[]) if x.get("id")==mid),None)
+            if metric is not None and "basis" not in metric and "basis" not in o:
+                found.append("widget %s shows metric %s, which has no basis" % (wid,ref))
+    return found
+
+def warnings(manifest):
+    found=[]
+    for tid,take in manifest.get("takes",{}).items():
+        if "production" in take:
+            found.append("take %s carries production; since 0.2 it belongs on the asset and is ignored here" % tid)
     return found
 
 if __name__=="__main__":
     if len(sys.argv)!=2: sys.exit(__doc__)
     manifest=json.load(open(sys.argv[1]))
     try:
-        for tid in manifest.get("takes",{}): print(tid+"  "+tag(*take_basis(manifest,tid)))
-        print("scenario  "+tag(*scenario_basis(manifest)))
-        found=problems(manifest)
-    except ValueError as e:
-        found=[str(e)]
+        for tid in manifest.get("takes",{}):
+            try: print(tid+"  "+tag(*take_basis(manifest,tid)))
+            except ValueError: print(tid+"  (cannot be worked out)")
+        try: print("scenario  "+tag(*scenario_basis(manifest)))
+        except ValueError as e: print("scenario  (cannot be worked out)"); found=[str(e)]
+        else: found=[]
+        found+=problems(manifest)
+        notes=warnings(manifest)
+    except (AttributeError,TypeError,KeyError) as e:
+        found,notes=["the manifest is malformed (%s: %s); check it against the schema" % (type(e).__name__,e)],[]
     for p in found: print("problem: "+p)
+    for w in notes: print("warning: "+w)
     sys.exit(1 if found else 0)

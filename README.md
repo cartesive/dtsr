@@ -126,7 +126,7 @@ These value types are used throughout the manifest. They are fixed by the spec, 
 | --- | --- |
 | `observed` | Measured or recorded at the event |
 | `reconstructed` | Placed by a person from accounts of a real event |
-| `simulated` | Output of a model run. Must carry `production` (section 7). |
+| `simulated` | Output of a model run. A simulated asset must carry `production` (section 7). |
 | `illustrative` | Made up to make a point |
 
 The table is in order, strongest first. `basisNote` adds one sentence and is shown after the tag (section 9).
@@ -176,7 +176,7 @@ Rights are recorded for the package and again for each asset, because the terms 
 | `redistributable` | `false` when the asset must stay a remote reference |
 | `credential` | Name of a credential the player must supply, for example `google-maps` |
 
-**`sources`** is a list of citations: `{id, title, publisher, date, url}`. Assumptions, outcomes, moments and thresholds point at a source by its id.
+**`sources`** is a list of citations: `{id, title, publisher, date, url}`. Assumptions, outcomes, moments and thresholds point at a source by its id, and so may a simulated asset's `production.inputs` and `calibration.source`.
 
 A player MUST display an asset's `attribution` while that asset is visible. A text reader MUST list every attribution and the disclaimer.
 
@@ -237,9 +237,9 @@ A player MUST display an asset's `attribution` while that asset is visible. A te
 | `calibration` | `{statement, source}`: what the model was checked against. `statement` is required. |
 | `ensemble` | Present when this asset is one run of several (below) |
 
-`ensemble` is `{runs, run, selection, criterion}`. `runs` is how many runs were made, `run` is which one this is (a number or a name), and `selection` is how it was chosen: `median`, `typical`, `worst-case`, `best-case` or `hand-picked`. All three are required. `criterion` adds one sentence, for example "highest peak density at the gate".
+`ensemble` is `{runs, run, selection, criterion}`. `runs` is how many runs were made, `run` is which one this is (a number counted from 1, or a name), and `selection` is how it was chosen: `median`, `typical`, `worst-case`, `best-case` or `hand-picked`. All three are required. `criterion` adds one sentence, for example "highest peak density at the gate".
 
-A player MUST show the ensemble beside the take's tag while the asset is visible, for example `RUN 37 OF 200 · WORST CASE`, so that one run is not taken for the expected result.
+A player MUST show the ensemble beside the take's tag while the asset is visible, for example `RUN 37 OF 200 · WORST CASE`, so that one run is not taken for the expected result. When more than one visible asset carries an ensemble, the player shows a line for each.
 
 **Encodings.** When colour or another visual channel in an asset carries meaning, the asset declares it in `encodings`, a list of `{channel, meaning, series, entities, basis}`. `channel` and `meaning` are required. In False Alarm: `{"channel": "color", "meaning": "Rope colour follows the river current.", "series": "current", "basis": "illustrative"}`. An asset's basis MUST be at least as weak as each of its encodings and the series they name. A text reader lists them.
 
@@ -325,9 +325,9 @@ These four members are the scenario itself. Context is what is held constant, ta
 
 The scenario as a whole gets one tag by the same rule, across every counting asset, every stated take basis and every basis in `outcomes`.
 
-In False Alarm, Take A is PARTLY ILLUSTRATIVE: its own file is illustrative, because the rope colour in it follows an illustrative curve, and the shared scene in the context is reconstructed. A mix inside one file never gives "partly"; the file takes the basis of its weakest content. Takes B and C state an illustrative premise, so they are ILLUSTRATIVE. The scenario is PARTLY ILLUSTRATIVE. [`tools/basis.py`](tools/basis.py) is the reference implementation.
+In False Alarm, Take A is PARTLY ILLUSTRATIVE: its own file is illustrative, because the rope colour in it follows an illustrative curve, and the shared scene in the context is reconstructed. A mix inside one file never gives "partly"; the file takes the basis of its weakest content. Takes B and C state an illustrative premise, so they are ILLUSTRATIVE. The scenario is PARTLY ILLUSTRATIVE. [`tools/basis.py`](tools/basis.py) is the reference implementation; it also reports the basis problems and warnings listed in section 13.
 
-A player MUST show the current take's `label` followed by its tag while a shot of that take is playing, and the ensemble line (section 7) when there is one. A shot cannot hide the tag. Example: `TAKE A · PARTLY ILLUSTRATIVE · based on a real event`.
+A player MUST show the current take's `label` followed by its tag while a shot of that take is playing, and the ensemble line (section 7) when there is one. A shot cannot hide the tag. Example: `TAKE A · PARTLY ILLUSTRATIVE · based on a real event`. Letter case and separators are the player's choice; the words of the tag are not.
 
 **`assumptions`** is a list of `{id, statement, basis, source, appliesTo}`. `appliesTo` names the assets, takes or series the statement covers. Descriptions inside data files SHOULD NOT be the only place an assumption is recorded.
 
@@ -362,7 +362,7 @@ A risk or a metric MAY carry `subject`, a subject id or a list of them: `{"event
 | `byTake.*.ratings` | That take's likelihood and consequence for each risk (below) |
 | `byTake.*.metrics` | List of `{id, name, kind, value, unit, scope, subject, risk, note, basis, source}` |
 
-**Scope.** A metric or a rating MAY state `scope`: `run` (the run shown, the default) or `ensemble` (across all the runs of a simulation). A figure from one run and a figure across runs MUST NOT be shown without saying which.
+**Scope.** A metric or a rating MAY state `scope`: `run` (the run shown, the default) or `ensemble` (across all the runs of a simulation). Where a take has an asset with an `ensemble`, a figure from one run and a figure across runs MUST NOT be shown without saying which. Elsewhere `scope` has no effect.
 
 **Metric kinds.** A metric MAY state its `kind`, so that figures can be compared across scenarios. A metric with a kind follows that kind's rules for `value` and `unit`:
 
@@ -487,7 +487,7 @@ On-screen elements come in three tiers, so a simple player can still tell the st
 | `counter` | A running count | `title`, `unit` |
 | `table` | Outcome metrics as rows | `title`, `take` or `metrics` (ids in `outcomes`) |
 
-A widget that shows a series or an outcome figure MUST show that item's basis.
+A widget that shows a series or an outcome figure MUST show that item's basis. A metric or rating with no `basis` of its own takes its take's `byTake.*.basis`, and a figure shown by a widget needs one or the other.
 
 **`events`** change a widget during a shot: `{"t": 2.3, "widget": "falseAlarms", "add": 1}`. An event may use `"on": {"moment": "snap"}` instead of `t`, to fire when simulation time crosses a moment.
 
@@ -565,6 +565,7 @@ A validator checks a package independently of any player:
 - each take's basis can be worked out (section 9), and no take states a basis stronger than its parts;
 - no asset is stronger than one of its encodings or the series that encoding names;
 - no `ensemble` names a run beyond its number of runs;
+- every figure a widget shows has a basis, its own or its take's;
 - a CZML asset above the size recommendation in section 7 gets a warning;
 - `production` on a take, where draft 0.1 put it, gets a warning.
 
@@ -574,8 +575,7 @@ A validator checks a package independently of any player:
 - a `series` asset requires `unit`;
 - an outcome metric requires `id`, `name` and `value`, and a source requires `id` and `title`;
 - a metric of kind `cost` or `delay` must follow the value and unit rules in section 9, and a `safety` metric given as a word must use one of the five levels;
-- ids use only letters, digits, dot, underscore and hyphen;
-- a counting asset requires `basis`, and a `simulated` asset requires `production`.
+- ids use only letters, digits, dot, underscore and hyphen.
 
 ## 14. Worked example
 

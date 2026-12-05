@@ -1,6 +1,6 @@
 # Design note: basis labels and outside simulation results
 
-5 December 2026 · proposed changes to DTSR draft 0.1 · not yet applied to the spec
+5 December 2026 · changes to DTSR draft 0.1 · applied in draft 0.2
 
 ## Why
 
