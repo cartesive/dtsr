@@ -367,8 +367,15 @@
     },
 
     "camera": {
-      "type": "object", "required": ["target", "heading", "pitch", "range"],
+      "description": "Orbit form (target, heading, pitch, range) or two-point form (eye, target). The forms do not mix.",
+      "type": "object",
+      "oneOf": [
+        { "required": ["target", "heading", "pitch", "range"], "not": { "required": ["eye"] } },
+        { "required": ["eye", "target"],
+          "not": { "anyOf": [{ "required": ["heading"] }, { "required": ["pitch"] }, { "required": ["range"] }] } }
+      ],
       "properties": {
+        "eye": { "$ref": "#/$defs/position" },
         "target": { "$ref": "#/$defs/position" },
         "heading": { "$ref": "#/$defs/interpolated" },
         "pitch": { "$ref": "#/$defs/interpolated" },
@@ -402,7 +409,7 @@
       ],
       "properties": {
         "type": { "anyOf": [
-          { "enum": ["letterbox", "vignette", "grade", "tape", "shake", "flash", "fade", "highlight", "trail", "flow"] },
+          { "enum": ["letterbox", "vignette", "grade", "tape", "shake", "flash", "fade", "highlight", "trail"] },
           { "type": "string", "pattern": "^x-" }
         ] },
         "mode": { "type": "string" },
@@ -412,9 +419,7 @@
         "entity": { "type": "string", "minLength": 1 },
         "asset": { "$ref": "#/$defs/id" },
         "until": { "type": "number", "minimum": 0 },
-        "length": { "type": "number", "exclusiveMinimum": 0 },
-        "series": { "$ref": "#/$defs/id" },
-        "lanes": { "type": "string" }
+        "length": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
 

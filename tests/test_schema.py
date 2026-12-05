@@ -16,6 +16,7 @@ for e in errs[:10]: print("  ",list(e.absolute_path),e.message[:120])
 def metric(d,t,i): return next(m for m in d["outcomes"]["byTake"][t]["metrics"] if m["id"]==i)
 def grade(d): return next(e for e in d["style"]["effects"] if e["type"]=="grade")
 def shot(d,i): return next(s for s in d["shots"] if s["id"]==i)
+WALK={"eye":{"entity":"walker"},"target":{"entity":"lookahead"}}
 SIM={"model":"boids-crowd","version":"1.2","seed":37,"ensemble":{"runs":200,"run":37,"selection":"worst-case"}}
 def sim(d,**over):
     p=copy.deepcopy(SIM); p.update(over); d["assets"]["take-c"].update(basis="simulated",production=p)
@@ -40,6 +41,9 @@ cases={
  "bad fade edge": lambda d: shot(d,"river").__setitem__("effects",[{"type":"fade","edge":"middle"}]),
  "highlight without entity": lambda d: shot(d,"ropes").__setitem__("effects",[{"type":"highlight"}]),
  "trail without entity": lambda d: shot(d,"tanker").__setitem__("effects",[{"type":"trail","length":600}]),
+ "0.1 effect flow": lambda d: d["style"]["effects"].append({"type":"flow","series":"current"}),
+ "two-point camera with a heading": lambda d: shot(d,"river").__setitem__("camera",dict(WALK,heading=90)),
+ "eye without target": lambda d: shot(d,"river").__setitem__("camera",{"eye":{"entity":"walker"}}),
  "unknown grade mode": lambda d: grade(d).__setitem__("mode","sepia"),
  "effect with t and on": lambda d: shot(d,"rope-parts")["effects"][0].__setitem__("t",1),
  "gauge without series": lambda d: d["widgets"]["gauge"].pop("series"),
@@ -87,6 +91,9 @@ ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setite
     "vendor grade mode": lambda d: grade(d).__setitem__("mode","x-noir"),
     "tape on a forward shot": lambda d: shot(d,"gauge").__setitem__("effects",[{"type":"tape"}]),
     "0.1 production on a take is tolerated": lambda d: d["takes"]["A"].__setitem__("production",{"method":"hand-traced"}),
+    "two-point camera on a shot": lambda d: shot(d,"river").__setitem__("camera",WALK),
+    "two-point named camera": lambda d: d["cameras"].__setitem__("walk",WALK),
+    "two-point handoff camera": lambda d: d["handoff"].__setitem__("camera",{"eye":"wharf","target":"wide"}),
     "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")],
     "dependency without basis": lambda d: d["assets"]["wharf-model"].pop("basis"),
     "simulated run of many": lambda d: sim(d),

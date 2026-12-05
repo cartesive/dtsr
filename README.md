@@ -30,7 +30,7 @@ Out of scope for 0.2:
 
 - Scripting of any kind.
 - Running simulations. Results are packaged; models run elsewhere.
-- Branching or user-driven playback beyond stop and hand back.
+- Interaction. A replay plays through and never waits for the viewer: pause points, branching and choices during playback are not supported. The viewer can only stop it and take the map back.
 - Audio and narration (the member name `audio` is reserved).
 - How a player integrates with its host application.
 
@@ -450,14 +450,27 @@ A cut MAY name a rendered video of itself: `"video": {"href": "https://example.o
 
 `rate` and `to` are mutually exclusive. When both are absent the previous shot's rate continues.
 
-**Camera objects** always look at a target.
+**Starting clock.** A first shot that sets no time starts at the epoch, and one that sets no rate runs at real time (rate 1). While assets load and during the intro, a player MUST hold simulation time still at the first shot's starting time; time first moves on the first frame of the first shot, so a recording shows no jump.
+
+**Shots in more than one cut.** A shot that sets no `clock.at` continues from whatever precedes it, which can differ between cuts. A shot used in more than one cut SHOULD set `clock.at` unless that is intended.
+
+**Camera objects** always look at a target, in one of two forms. The orbit form looks at the target from a compass direction and a distance. The two-point form stands at one position and looks at another.
 
 | Member | Meaning |
 | --- | --- |
-| `target` | A position (section 5) |
-| `heading`, `pitch`, `range` | Interpolated values over the shot (section 5) |
+| `target` | A position (section 5). Both forms. |
+| `heading`, `pitch`, `range` | Orbit form. Interpolated values over the shot (section 5). |
+| `eye` | Two-point form. A position (section 5) where the camera stands. |
 
-When an entity target is not available at the current time, the camera holds its last position.
+The forms do not mix: a camera with `eye` has no `heading`, `pitch` or `range`. In the two-point form the camera's up is always world up.
+
+An entity with a position and no graphics is a valid `eye` or `target`. A walk through a place is two such entities on one path, the second a few seconds ahead of the first:
+
+```json
+"camera": { "eye": { "entity": "walker", "asset": "tour" }, "target": { "entity": "lookahead", "asset": "tour" } }
+```
+
+When an entity is not available at the current time, or `eye` and `target` coincide, the camera holds its last view.
 
 **`titles`** is a list of `{t, text, sub, place, until}`. `place` is `lower` (default) or `center`. A title stays until the next title, its `until` time, or the end of the shot, whichever is first.
 
@@ -474,7 +487,7 @@ On-screen elements come in three tiers, so a simple player can still tell the st
 | --- | --- | --- |
 | Core overlays | Titles, take label and basis tag, ensemble line, clock direction, attribution | MUST show |
 | Standard widgets | The six types below | SHOULD show; MAY skip |
-| Effects | The ten types below | MAY ignore |
+| Effects | The nine types below | MAY ignore |
 
 **`widgets`** is an object keyed by widget id. Shots show a widget with `"show": [{"widget": "gauge", "mode": "side"}]`. An entry in `show` may carry `t` to appear part-way through the shot.
 
@@ -504,9 +517,9 @@ A widget that shows a series or an outcome figure MUST show that item's basis. A
 | `fade` | A fade from or to black at the edge of a shot | `edge`: `in` or `out` (required); `dur` in seconds |
 | `highlight` | A ring or outline on one entity | `entity` (required), `asset`; `on` or `t` to start, `until` to stop |
 | `trail` | The path an entity has travelled | `entity` (required), `asset`; `length` in simulation seconds |
-| `flow` | Moving streaks driven by a series | `series`, `lanes` |
 
 - **`tape` has no direction.** The player reads the shot's clock and writes the legend itself: rewind when time runs backwards, fast-forward when it runs forwards. `counter` is `"clock"` to show simulation time, or `{"text": "− {n} years", "to": 11}` to count up to a number over the shot.
+- **Nothing that shows a fact is an effect.** Moving water, wind, smoke and the like are data: the authoring tool works out the motion and writes it as an asset (section 7). False Alarm's flood streaks are a CZML asset in the context.
 - **`highlight` and `trail` point; they do not measure.** What a colour means belongs in an asset's `encodings` (section 7).
 - **Vendor effects and grade modes** use an `x-` prefix, for example `x-noir`.
 - **Appearance belongs to the player.** Fonts, colours and animation are the player's; a package carries no stylesheets or fonts.
@@ -528,7 +541,7 @@ A player MUST suppress `shake`, `flash` and the jitter of `tape` when the user h
 | `take` | The take left visible |
 | `at` | Simulation time |
 | `rate` | Clock rate |
-| `camera` | A camera object with constant values |
+| `camera` | A camera object, in either form, with constant values |
 | `message` | Text shown briefly, for example "Your turn. Drag the timeline." |
 
 When the viewer stops a replay early, the player restores the same state without the message. In both cases it restores any host interface it hid.
@@ -538,7 +551,7 @@ When the viewer stops a replay early, the player restores the same state without
 **`extensions`** may appear on the manifest and on any object in it. It is an object keyed by extension name.
 
 - A reader MUST ignore extensions it does not know.
-- Vendor extensions use an `x-` prefix, for example `x-cartesive-streaks`.
+- Vendor extensions use an `x-` prefix, for example `x-cartesive-rain`.
 - `extensionsRequired` lists extensions without which the replay would be wrong. A player that lacks one MUST refuse to play and say why.
 
 The `terria` extension carries what TerriaJS needs and nothing else does: catalog ids and traits per asset, workbench order, which item drives the timeline, and the base map.
@@ -550,8 +563,8 @@ There are four levels of consumer, each including the one before, so that a pack
 | Level | Name | Reads | Must do |
 | --- | --- | --- | --- |
 | 0 | Text reader | The manifest only | Print title, the scenario's tag, context, takes with their tags and the basis of every part, the production and ensemble of every simulated asset, assumptions, subjects, outcomes, encodings, attributions and disclaimer. Open no assets. |
-| 1 | Viewer | Level 0 plus assets and scene | Load context and takes, let the user switch takes and move the clock, show take labels with their tags, the ensemble line and attributions. |
-| 2 | Player | Level 1 plus cuts and shots | Play a cut with correct timing, clock and camera. Show core overlays. Honour `handoff` and `extensionsRequired`. |
+| 1 | Viewer | Level 0 plus assets and scene | Open paused, at `handoff.at` when there is one and at the epoch otherwise. Load context and takes, let the user switch takes and move the clock, show take labels with their tags, the ensemble line and attributions. |
+| 2 | Player | Level 1 plus cuts and shots | Hold the clock still until the first shot begins. Play a cut with correct timing, clock and camera. Show core overlays. Honour `handoff` and `extensionsRequired`. |
 | 3 | Full player | Level 2 plus widgets and effects | Show all standard widgets and effects, and honour reduced motion. |
 
 A validator checks a package independently of any player:
@@ -562,6 +575,7 @@ A validator checks a package independently of any player:
 - every file an asset references is listed as a dependency;
 - no URL contains a credential;
 - each cut's shots exist, and shot times fall within `scene.clock`;
+- a shot that sets no `clock.at` and follows different shots in different cuts gets a warning;
 - each take's basis can be worked out (section 9), and no take states a basis stronger than its parts;
 - no asset is stronger than one of its encodings or the series that encoding names;
 - no `ensemble` names a run beyond its number of runs;
@@ -608,11 +622,9 @@ These are undecided in draft 0.2. The first two affect every manifest.
 - [ ] **Simulation time notation.** Three forms are allowed. Should authored times be ISO durations or plain seconds, with moment references kept either way?
 - [ ] **Titles across cuts.** A title cannot currently span two shots. Should titles be their own track on the cut's timeline instead of belonging to a shot?
 - [ ] **Outcome values in titles.** Titles such as "Average wait · 7.0 → 3.7 minutes" repeat outcome figures. Is a small template syntax worth adding?
-- [ ] **Flow streaks.** Is `flow` a standard effect, or should moving streaks be baked into CZML at the cost of file size?
 - [ ] **Easing list.** Are `linear`, `smooth`, `in` and `out` enough? One existing shot uses a squared smoothstep.
 - [ ] **Authoring queries.** Ravenhall finds its trucks by searching the data at run time. The proposal is that the build tool resolves these and keeps the query text in an ignorable `authoring` member. Ravenhall has not been transcribed to test this.
 - [ ] **Series limits.** Only evenly spaced scalar series are defined.
-- [ ] **Interaction.** Pausing for the viewer, and choosing between takes during playback, are out of 0.2. Are they wanted in 1.0?
 - [ ] **2D playback.** Is a cut meaningful in a 2D view, or is `requires.view` always `3d` when there are shots?
 - [ ] **Registration.** The `.dtsr` extension and the media type are proposals only.
 - [ ] **Totals.** Nothing says whether a take's cost metrics are separate components or include a total, so summing them can double-count.
@@ -636,3 +648,7 @@ Not yet validated: no player implements this draft. The False Alarm manifest pas
 - Assets gain `encodings`; metrics and ratings gain `scope`.
 - Effects are named by how they look. `rewind` and `fast-forward` are replaced by one `tape` effect with no direction, and the `look` member is removed. Direction and speed come from the shot's clock and are a core overlay.
 - New effects: `vignette`, `fade`, `highlight` and `trail`. `grade` gains the modes `night` and `desaturate`.
+- The `flow` effect is removed. Moving water and the like are assets.
+- A camera may be given as two positions, `eye` and `target`.
+- The starting clock is defined: held still until the first shot, then the epoch at real time unless the shot says otherwise.
+- Interaction is a stated non-goal.

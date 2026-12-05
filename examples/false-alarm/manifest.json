@@ -35,6 +35,12 @@
       "basis": "reconstructed", "basisNote": "Wharf, dolphins and river banks placed from OpenStreetMap; not surveyed.",
       "extensions": { "terria": { "id": "brisbane-scene" } }
     },
+    "flood-flow": {
+      "type": "czml", "role": "context", "href": "data/brisbane/flow.czml",
+      "basis": "illustrative", "basisNote": "Streaks on the flood water, moved by the authoring tool from the current curve.",
+      "encodings": [{ "channel": "motion", "meaning": "Streak speed and length follow the river current.", "series": "current", "basis": "illustrative" }],
+      "extensions": { "terria": { "id": "brisbane-flow" } }
+    },
     "wharf-model": {
       "type": "gltf", "role": "dependency", "href": "models/brisbane/wharf.glb", "usedBy": ["scene"],
       "basis": "illustrative", "basisNote": "Generic model placed on the mapped berth; not surveyed."
@@ -88,7 +94,7 @@
     "place": "Brisbane River",
     "window": [0, 529200],
     "rule": "Ships must not leave the wharf on an ebb current.",
-    "assets": ["imagery", "scene"]
+    "assets": ["imagery", "scene", "flood-flow"]
   },
 
   "takes": {
@@ -171,8 +177,7 @@
     "ease": "smooth",
     "effects": [
       { "type": "vignette" },
-      { "type": "grade", "mode": "time-of-day" },
-      { "type": "flow", "series": "current", "lanes": "data/brisbane/streaks.json" }
+      { "type": "grade", "mode": "time-of-day" }
     ],
     "credit": "Imagery: Esri World Imagery · Built on TerriaJS and CesiumJS"
   },
@@ -312,8 +317,8 @@
       "camera": { "target": { "local": [0, 10, 3] }, "heading": [106, 122], "pitch": [-15, -20], "range": [300, 440] },
       "show": [{ "widget": "ledger" }] },
 
-    { "id": "end-card", "dur": 6, "take": "C", "label": null,
-      "clock": { "rate": 120 },
+    { "id": "end-card", "dur": 6,
+      "clock": { "at": "P5DT22H30M", "rate": 120 },
       "camera": { "target": { "local": [0, 0, 0] }, "heading": [122, 146], "pitch": [-24, -30], "range": [520, 820] },
       "titles": [{ "t": 0.3, "text": "Make the call. Then make it again.", "sub": "Based on a real event. Takes B and C are illustrative.", "place": "center" }] }
   ],
@@ -326,7 +331,7 @@
 
   "extensions": {
     "terria": {
-      "workbench": ["take-c", "take-a", "scene", "imagery"],
+      "workbench": ["take-c", "take-a", "flood-flow", "scene", "imagery"],
       "timeline": "take-a",
       "baseMap": "basemap-natural-earth-II"
     }
