@@ -208,7 +208,7 @@ A player MUST display an asset's `attribution` while that asset is visible. A te
 | `type` | Content | Notes |
 | --- | --- | --- |
 | `czml` | CZML document | The document's own clock is ignored during playback |
-| `gltf` | glTF or GLB model | Usually a dependency of a CZML asset |
+| `gltf` | glTF or GLB model | Usually a dependency of a CZML asset. May carry its own animation (below). |
 | `3d-tiles` | 3D Tiles tileset | Usually remote and not redistributable |
 | `imagery-xyz` | Tile URL template | `{z}`, `{x}`, `{y}` placeholders |
 | `geojson` | GeoJSON | Static geometry |
@@ -243,7 +243,18 @@ A player MUST show the ensemble beside the take's tag while the asset is visible
 
 **Encodings.** When colour or another visual channel in an asset carries meaning, the asset declares it in `encodings`, a list of `{channel, meaning, series, entities, basis}`. `channel` and `meaning` are required. In False Alarm: `{"channel": "color", "meaning": "Rope colour follows the river current.", "series": "current", "basis": "illustrative"}`. An asset's basis MUST be at least as weak as each of its encodings and the series they name. A text reader lists them.
 
-**Size.** CZML is the way to deliver moving things, including the people or vehicles from a simulation. An asset SHOULD stay within about 1,000 moving entities and 20 MB; these figures are estimates and have not been tested. The type name `tracks` is reserved for a compact format for larger crowds and is not defined in this draft.
+**Model animation.** A glTF model may carry its own animation, such as turning blades or a walk cycle, and one model file may be placed many times by a CZML asset.
+
+- **Playback.** A player plays a model's animations looped and drives them from simulation time, so they stop when time stops and run backwards on a rewind.
+- **Appearance only.** An animation inside a model says what a thing looks like, like the model itself. Anything the viewer should believe, such as how fast a turbine turns, whether it has stopped or which way water flows, MUST be in the data. CZML can set a model's moving parts over time (node transformations and articulations) when that is needed.
+- **Cosmetic limits.** Copies of one model loop in step with each other, and a walk cycle is not matched to the speed of its path. A player MAY vary either.
+
+**Size.** CZML is the way to deliver moving things, including the people or vehicles from a simulation. There is no file-size limit. Two things keep a package playable:
+
+- **Sample paths sparsely.** A path needs a sample only where the motion changes: at each turn of a walked route, more often where simulated agents jostle. A tool SHOULD thin dense output to a stated tolerance.
+- **Count the models.** The practical limit is how many animated models are on screen at once, because each placement is drawn separately. As an untested guide, keep it to a few hundred.
+
+The type name `tracks` is reserved for a compact format for larger crowds and is not defined in this draft.
 
 **Entity references.** Shots refer to an entity by its id within an asset. Entity ids need to be unique only within their asset.
 
@@ -580,7 +591,7 @@ A validator checks a package independently of any player:
 - no asset is stronger than one of its encodings or the series that encoding names;
 - no `ensemble` names a run beyond its number of runs;
 - every figure a widget shows has a basis, its own or its take's;
-- a CZML asset above the size recommendation in section 7 gets a warning;
+- an asset that places more models than the guide in section 7 gets a warning;
 - `production` on a take, where draft 0.1 put it, gets a warning.
 
 **Schema.** A JSON Schema (draft 2020-12) exists for 0.2, in [`schema/dtsr-0.2.schema.json`](schema/dtsr-0.2.schema.json). It checks the shape of a manifest only: it cannot tell whether a referenced id exists or a file is present, which is why the validator checks above are separate. The schema makes these choices this document otherwise leaves open:
@@ -652,3 +663,5 @@ Not yet validated: no player implements this draft. The False Alarm manifest pas
 - A camera may be given as two positions, `eye` and `target`.
 - The starting clock is defined: held still until the first shot, then the epoch at real time unless the shot says otherwise.
 - Interaction is a stated non-goal.
+- Animations inside a model are defined: looped, driven by simulation time, and appearance only.
+- The 20 MB and 1,000-entity recommendation is replaced by guidance on sparse sampling and on the number of animated models on screen.
