@@ -19,6 +19,8 @@ def raises(f):
     try: f()
     except ValueError: return True
     return False
+ENC={"channel":"color","meaning":"x","basis":"illustrative"}
+SERIES={"type":"series","role":"data","href":"s.json","unit":"kn","basis":"illustrative"}
 SIM={"model":"boids","ensemble":{"runs":200,"run":250,"selection":"worst-case"}}
 
 fa=json.load(open(ROOT/"examples/false-alarm/manifest.json"))
@@ -45,6 +47,9 @@ checks={
  "0.1 basis word": lambda: raises(lambda: take_basis(m({"a":czml("modelled")}),"T")),
  "unknown asset id": lambda: raises(lambda: take_basis(m({"a":czml("observed")},{"assets":["a","ghost"]}),"T")),
  "run beyond runs is reported": lambda: len(problems(m({"a":czml("simulated",production=SIM)})))==1,
+ "encoding weaker than its asset is reported": lambda: len(problems(m({"a":czml("reconstructed",encodings=[ENC])})))==1,
+ "encoding on a weaker series is reported": lambda: len(problems(m({"a":czml("reconstructed",encodings=[{"channel":"color","meaning":"x","series":"s"}]),"s":SERIES},{"assets":["a"]})))==1,
+ "encoding no weaker than its asset is fine": lambda: problems(m({"a":czml("illustrative",encodings=[ENC])}))==[],
  "scenario counts outcome figures": lambda: scenario_basis(dict(m({"a":czml("observed")}),
      outcomes={"byTake":{"T":{"metrics":[{"id":"c","name":"Cost","value":1,"basis":"illustrative"}]}}}))==("illustrative",True),
 }

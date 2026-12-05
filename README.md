@@ -241,7 +241,7 @@ A player MUST display an asset's `attribution` while that asset is visible. A te
 
 A player MUST show the ensemble beside the take's tag while the asset is visible, for example `RUN 37 OF 200 · WORST CASE`, so that one run is not taken for the expected result.
 
-**Encodings.** When colour or another visual channel in an asset carries meaning, the asset declares it in `encodings`, a list of `{channel, meaning, series, entities, basis}`. `channel` and `meaning` are required. In False Alarm: `{"channel": "color", "meaning": "Rope colour follows the river current.", "series": "current", "basis": "illustrative"}`. A text reader lists them.
+**Encodings.** When colour or another visual channel in an asset carries meaning, the asset declares it in `encodings`, a list of `{channel, meaning, series, entities, basis}`. `channel` and `meaning` are required. In False Alarm: `{"channel": "color", "meaning": "Rope colour follows the river current.", "series": "current", "basis": "illustrative"}`. An asset's basis MUST be at least as weak as each of its encodings and the series they name. A text reader lists them.
 
 **Size.** CZML is the way to deliver moving things, including the people or vehicles from a simulation. An asset SHOULD stay within about 1,000 moving entities and 20 MB; these figures are estimates and have not been tested. The type name `tracks` is reserved for a compact format for larger crowds and is not defined in this draft.
 
@@ -306,6 +306,7 @@ These four members are the scenario itself. Context is what is held constant, ta
 
 - **Parts.** The parts of a take are the assets it lists and the assets in `context.assets`. An asset counts unless its `role` is `dependency` or its `type` is `imagery-xyz`: models and imagery say what things look like, not where, when or how much.
 - **Weakest part.** The take's basis is the weakest basis among its parts, in the order of section 5.
+- **Series on widgets.** A series is a part of a take only when the take or the context lists it. A series that only a widget shows is labelled on that widget (section 11) and counts toward the scenario's tag, not the take's.
 - **Partly.** When a stronger part is also present, the tag says "partly".
 - **Premise.** When the take states its own `basis` and that is at least as weak as its weakest part, the stated basis is used and the tag does not say "partly". A stated basis stronger than the parts is ignored, and a validator reports it.
 - **No answer.** A take with no counting parts and no stated basis is an error.
@@ -324,9 +325,9 @@ These four members are the scenario itself. Context is what is held constant, ta
 
 The scenario as a whole gets one tag by the same rule, across every counting asset, every stated take basis and every basis in `outcomes`.
 
-In False Alarm, Take A is PARTLY ILLUSTRATIVE: its track is traced from a real event, but its rope colour follows an illustrative curve. Takes B and C state an illustrative premise, so they are ILLUSTRATIVE. The scenario is PARTLY ILLUSTRATIVE. [`tools/basis.py`](tools/basis.py) is the reference implementation.
+In False Alarm, Take A is PARTLY ILLUSTRATIVE: its own file is illustrative, because the rope colour in it follows an illustrative curve, and the shared scene in the context is reconstructed. A mix inside one file never gives "partly"; the file takes the basis of its weakest content. Takes B and C state an illustrative premise, so they are ILLUSTRATIVE. The scenario is PARTLY ILLUSTRATIVE. [`tools/basis.py`](tools/basis.py) is the reference implementation.
 
-A player MUST show the current take's `label` followed by its tag while a shot of that take is playing, and the ensemble line (section 7) when there is one. Example: `TAKE A · PARTLY ILLUSTRATIVE · based on a real event`.
+A player MUST show the current take's `label` followed by its tag while a shot of that take is playing, and the ensemble line (section 7) when there is one. A shot cannot hide the tag. Example: `TAKE A · PARTLY ILLUSTRATIVE · based on a real event`.
 
 **`assumptions`** is a list of `{id, statement, basis, source, appliesTo}`. `appliesTo` names the assets, takes or series the statement covers. Descriptions inside data files SHOULD NOT be the only place an assumption is recorded.
 
@@ -429,8 +430,8 @@ A cut MAY name a rendered video of itself: `"video": {"href": "https://example.o
 | `id` | Yes | Unique within the manifest |
 | `dur` | Yes | Presentation seconds. A player MUST NOT stretch or compress it. |
 | `take` | No | Take id. A shot with no take is a context shot and shows no take label. |
-| `label` | No | `null` hides the take label for this shot |
-| `labelExtra` | No | Text appended to the take label, for example "Year 4" |
+| `label` | No | `null` hides the take's name for this shot. The basis tag stays. |
+| `labelExtra` | No | Text appended to the take's name, before the tag, for example "Year 4" |
 | `clock` | No | Simulation clock for the shot (below) |
 | `camera` | Yes | A name from `cameras`, or a camera object (below) |
 | `titles` | No | Timed captions (below) |
@@ -471,7 +472,7 @@ On-screen elements come in three tiers, so a simple player can still tell the st
 
 | Tier | Elements | Player obligation |
 | --- | --- | --- |
-| Core overlays | Titles, take label and basis tag, attribution | MUST show |
+| Core overlays | Titles, take label and basis tag, ensemble line, attribution | MUST show |
 | Standard widgets | The six types below | SHOULD show; MAY skip |
 | Effects | The seven types below | MAY ignore |
 
@@ -540,8 +541,8 @@ There are four levels of consumer, each including the one before, so that a pack
 
 | Level | Name | Reads | Must do |
 | --- | --- | --- | --- |
-| 0 | Text reader | The manifest only | Print title, the scenario's tag, context, takes with their tags and the basis of every part, assumptions, subjects, outcomes, encodings, attributions and disclaimer. Open no assets. |
-| 1 | Viewer | Level 0 plus assets and scene | Load context and takes, let the user switch takes and move the clock, show take labels and attributions. |
+| 0 | Text reader | The manifest only | Print title, the scenario's tag, context, takes with their tags and the basis of every part, the production and ensemble of every simulated asset, assumptions, subjects, outcomes, encodings, attributions and disclaimer. Open no assets. |
+| 1 | Viewer | Level 0 plus assets and scene | Load context and takes, let the user switch takes and move the clock, show take labels with their tags, the ensemble line and attributions. |
 | 2 | Player | Level 1 plus cuts and shots | Play a cut with correct timing, clock and camera. Show core overlays. Honour `handoff` and `extensionsRequired`. |
 | 3 | Full player | Level 2 plus widgets and effects | Show all standard widgets and effects, and honour reduced motion. |
 
@@ -554,6 +555,7 @@ A validator checks a package independently of any player:
 - no URL contains a credential;
 - each cut's shots exist, and shot times fall within `scene.clock`;
 - each take's basis can be worked out (section 9), and no take states a basis stronger than its parts;
+- no asset is stronger than one of its encodings or the series that encoding names;
 - no `ensemble` names a run beyond its number of runs;
 - a CZML asset above the size recommendation in section 7 gets a warning;
 - `production` on a take, where draft 0.1 put it, gets a warning.
@@ -609,6 +611,7 @@ These are undecided in draft 0.2. The first two affect every manifest.
 - [ ] **Comparing ratings.** Likelihood and consequence levels are only comparable between scenarios that share `criteria`. Should a library be able to require one set of criteria?
 - [ ] **Collection index.** `type`, `keywords`, metric kinds and `related` make a library searchable, but nothing lists the manifests in a collection. Is an index file part of this format or a separate one?
 - [ ] **Proposed things as parts.** A `3d-tiles` asset of a building that does not exist yet counts toward a take's basis, because its role is `context`. Is that right, or is it appearance?
+- [ ] **Context shots.** A shot with no take shows no label. Should it show a tag worked out from the context assets alone?
 - [ ] **Other runs.** Should a package be able to show the runs that were not chosen, for example as faint "ghosts" behind the one shown?
 - [ ] **Tracks.** The type name `tracks` is reserved for large crowds. What should it be?
 
@@ -616,9 +619,10 @@ Not yet validated: no player implements this draft. The False Alarm manifest pas
 
 ## 16. Changes from 0.1
 
+- `basis` is now required on every asset except models (`role` `dependency`) and imagery. In 0.1 it was optional, so every 0.1 manifest needs it added.
 - `basis` value `approximate` is now `reconstructed`.
 - `basis` value `modelled` is now `simulated`.
-- `production.method` (`observed`, `hand-traced`, `simulated`) is removed. `production` moves from the take to the asset and gains `operator`, `date`, `inputs`, `calibration` and `ensemble`.
+- `production.method` (`observed`, `hand-traced`, `simulated`) is removed; what was `hand-traced` is `basis` `reconstructed`. `production` moves from the take to the asset and gains `operator`, `date`, `inputs`, `calibration` and `ensemble`.
 - A take's `basis` is optional and describes its premise only. The basis shown is worked out from the take's parts.
 - A take's `label` is its name only. The player adds the tag.
 - Assets gain `encodings`; metrics and ratings gain `scope`.

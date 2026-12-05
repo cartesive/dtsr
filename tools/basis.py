@@ -67,6 +67,12 @@ def problems(manifest):
         if stated is not None and parts and rank(stated)<rank(weakest(parts)[0]):
             found.append("take %s states %s but has a part that is %s" % (tid,stated,weakest(parts)[0]))
     for aid,a in manifest.get("assets",{}).items():
+        # An asset's basis is the weakest thing inside the file, so no encoding may be weaker than it.
+        for enc in a.get("encodings",[]):
+            series=manifest.get("assets",{}).get(enc.get("series"),{})
+            inside=[b for b in (enc.get("basis"),series.get("basis")) if b is not None]
+            if inside and "basis" in a and rank(weakest(inside)[0])>rank(a["basis"]):
+                found.append("asset %s is %s but has an encoding that is %s" % (aid,a["basis"],weakest(inside)[0]))
         e=a.get("production",{}).get("ensemble",{})
         run,runs=e.get("run"),e.get("runs")
         if isinstance(run,int) and isinstance(runs,int) and run>runs:
