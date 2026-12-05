@@ -391,16 +391,28 @@
     },
 
     "effect": {
+      "description": "Named by how it looks. A player may ignore any effect.",
       "type": "object", "required": ["type"],
-      "allOf": [{ "$ref": "#/$defs/trigger" }],
+      "allOf": [
+        { "$ref": "#/$defs/trigger" },
+        { "if": { "properties": { "type": { "const": "fade" } } }, "then": { "required": ["edge"] } },
+        { "if": { "properties": { "type": { "enum": ["highlight", "trail"] } } }, "then": { "required": ["entity"] } },
+        { "if": { "properties": { "type": { "const": "grade" } } },
+          "then": { "properties": { "mode": { "anyOf": [{ "enum": ["time-of-day", "night", "desaturate"] }, { "pattern": "^x-" }] } } } }
+      ],
       "properties": {
         "type": { "anyOf": [
-          { "enum": ["letterbox", "grade", "rewind", "fast-forward", "shake", "flash", "flow"] },
+          { "enum": ["letterbox", "vignette", "grade", "tape", "shake", "flash", "fade", "highlight", "trail", "flow"] },
           { "type": "string", "pattern": "^x-" }
         ] },
-        "look": { "type": "string" },
         "mode": { "type": "string" },
         "counter": {},
+        "edge": { "enum": ["in", "out"] },
+        "dur": { "type": "number", "exclusiveMinimum": 0 },
+        "entity": { "type": "string", "minLength": 1 },
+        "asset": { "$ref": "#/$defs/id" },
+        "until": { "type": "number", "minimum": 0 },
+        "length": { "type": "number", "exclusiveMinimum": 0 },
         "series": { "$ref": "#/$defs/id" },
         "lanes": { "type": "string" }
       }

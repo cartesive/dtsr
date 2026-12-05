@@ -170,6 +170,7 @@
     "hostUi": false,
     "ease": "smooth",
     "effects": [
+      { "type": "vignette" },
       { "type": "grade", "mode": "time-of-day" },
       { "type": "flow", "series": "current", "lanes": "data/brisbane/streaks.json" }
     ],
@@ -241,7 +242,7 @@
     { "id": "rewind", "dur": 3, "take": "A", "letterbox": false, "hostUi": true,
       "clock": { "to": "P5DT7H29M30S" },
       "camera": { "target": "wharf", "heading": 100, "pitch": -44, "range": 900 },
-      "effects": [{ "type": "rewind", "look": "tape", "counter": "clock" }] },
+      "effects": [{ "type": "tape", "counter": "clock" }] },
 
     { "id": "take-b", "dur": 3, "take": "B",
       "clock": { "at": "P5DT7H29M30S", "rate": 30 },
@@ -253,13 +254,13 @@
       "clock": { "to": { "moment": "aground", "offset": 60 } },
       "camera": { "target": "wide", "heading": 100, "pitch": -50, "range": 980 },
       "show": [{ "widget": "gauge", "mode": "side", "alarm": true }],
-      "effects": [{ "type": "fast-forward", "look": "tape", "counter": "clock" }],
+      "effects": [{ "type": "tape", "counter": "clock" }],
       "titles": [{ "t": 0.18, "text": "Never wrong. Never in time." }] },
 
     { "id": "long-rewind", "dur": 4, "take": "B", "letterbox": false, "hostUi": true,
       "clock": { "to": { "moment": "depart", "offset": 12 } },
       "camera": { "target": "wharf", "heading": 100, "pitch": -44, "range": 900 },
-      "effects": [{ "type": "rewind", "look": "tape", "counter": { "text": "− {n} years", "to": 11 } }] },
+      "effects": [{ "type": "tape", "counter": { "text": "− {n} years", "to": 11 } }] },
 
     { "id": "take-c-1", "dur": 3, "take": "C", "labelExtra": "Year 1",
       "clock": { "at": { "moment": "depart", "offset": 12 }, "rate": 110 },

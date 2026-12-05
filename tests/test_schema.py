@@ -14,6 +14,7 @@ errs=list(V.iter_errors(good))
 print("manifest errors:",len(errs))
 for e in errs[:10]: print("  ",list(e.absolute_path),e.message[:120])
 def metric(d,t,i): return next(m for m in d["outcomes"]["byTake"][t]["metrics"] if m["id"]==i)
+def grade(d): return next(e for e in d["style"]["effects"] if e["type"]=="grade")
 def shot(d,i): return next(s for s in d["shots"] if s["id"]==i)
 SIM={"model":"boids-crowd","version":"1.2","seed":37,"ensemble":{"runs":200,"run":37,"selection":"worst-case"}}
 def sim(d,**over):
@@ -32,7 +33,14 @@ cases={
  "bad ease": lambda d: shot(d,"rope-parts")["camera"].__setitem__("range",[48,120,"bounce"]),
  "camera missing pitch": lambda d: shot(d,"river")["camera"].pop("pitch"),
  "zero duration": lambda d: shot(d,"river").__setitem__("dur",0),
- "unknown effect": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","tape"),
+ "unknown effect": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","sparkle"),
+ "0.1 effect rewind": lambda d: shot(d,"rewind")["effects"][0].__setitem__("type","rewind"),
+ "0.1 effect fast-forward": lambda d: shot(d,"same-ending")["effects"][0].__setitem__("type","fast-forward"),
+ "fade without edge": lambda d: shot(d,"river").__setitem__("effects",[{"type":"fade","dur":0.5}]),
+ "bad fade edge": lambda d: shot(d,"river").__setitem__("effects",[{"type":"fade","edge":"middle"}]),
+ "highlight without entity": lambda d: shot(d,"ropes").__setitem__("effects",[{"type":"highlight"}]),
+ "trail without entity": lambda d: shot(d,"tanker").__setitem__("effects",[{"type":"trail","length":600}]),
+ "unknown grade mode": lambda d: grade(d).__setitem__("mode","sepia"),
  "effect with t and on": lambda d: shot(d,"rope-parts")["effects"][0].__setitem__("t",1),
  "gauge without series": lambda d: d["widgets"]["gauge"].pop("series"),
  "anchor on an entity": lambda d: d["scene"]["anchors"].__setitem__("ship",{"entity":"tanker-a"}),
@@ -72,6 +80,12 @@ ok={"vendor effect x-sparkle": lambda d: shot(d,"rewind")["effects"][0].__setite
     "unknown metric kind": lambda d: metric(d,"C","misses").__setitem__("kind","emissions"),
     "cut with a video": lambda d: d["cuts"]["hero"].__setitem__("video",{"href":"https://example.org/hero.mp4","version":"0.4"}),
     "related scenario": lambda d: d["metadata"].__setitem__("related",[{"id":"ravenhall","relation":"related"}]),
+    "fade out of a shot": lambda d: shot(d,"gone").__setitem__("effects",[{"type":"fade","edge":"out","dur":0.8}]),
+    "highlight an entity": lambda d: shot(d,"ropes").__setitem__("effects",[{"type":"highlight","entity":"tanker-a","asset":"take-a","t":1,"until":2.5}]),
+    "trail behind an entity": lambda d: shot(d,"gone").__setitem__("effects",[{"type":"trail","entity":"tanker-a","length":600}]),
+    "night grade": lambda d: grade(d).__setitem__("mode","night"),
+    "vendor grade mode": lambda d: grade(d).__setitem__("mode","x-noir"),
+    "tape on a forward shot": lambda d: shot(d,"gauge").__setitem__("effects",[{"type":"tape"}]),
     "no shots at all": lambda d: [d.pop(k) for k in("shots","cuts")],
     "dependency without basis": lambda d: d["assets"]["wharf-model"].pop("basis"),
     "simulated run of many": lambda d: sim(d),

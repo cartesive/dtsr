@@ -445,7 +445,7 @@ A cut MAY name a rendered video of itself: `"video": {"href": "https://example.o
 | Member | Meaning |
 | --- | --- |
 | `at` | Simulation time to cut to at the start. When absent, time continues from the previous shot. |
-| `rate` | Simulation seconds per presentation second. A number, or keyframes `[[t, rate], [t, rate, ease], ...]`. Negative rates run backwards. |
+| `rate` | Simulation seconds per presentation second. A number, or keyframes `[[t, rate], [t, rate, ease], ...]`. Negative rates run backwards, and a rate of 0 holds simulation time still (a freeze-frame) while the camera may keep moving. |
 | `to` | Simulation time to arrive at when the shot ends. The player derives a constant rate. |
 
 `rate` and `to` are mutually exclusive. When both are absent the previous shot's rate continues.
@@ -472,9 +472,9 @@ On-screen elements come in three tiers, so a simple player can still tell the st
 
 | Tier | Elements | Player obligation |
 | --- | --- | --- |
-| Core overlays | Titles, take label and basis tag, ensemble line, attribution | MUST show |
+| Core overlays | Titles, take label and basis tag, ensemble line, clock direction, attribution | MUST show |
 | Standard widgets | The six types below | SHOULD show; MAY skip |
-| Effects | The seven types below | MAY ignore |
+| Effects | The ten types below | MAY ignore |
 
 **`widgets`** is an object keyed by widget id. Shots show a widget with `"show": [{"widget": "gauge", "mode": "side"}]`. An entry in `show` may carry `t` to appear part-way through the shot.
 
@@ -491,23 +491,31 @@ A widget that shows a series or an outcome figure MUST show that item's basis.
 
 **`events`** change a widget during a shot: `{"t": 2.3, "widget": "falseAlarms", "add": 1}`. An event may use `"on": {"moment": "snap"}` instead of `t`, to fire when simulation time crosses a moment.
 
-**`effects`** may appear in `style` (whole replay) or on a shot.
+**`effects`** may appear in `style` (whole replay) or on a shot. An effect is named by how it looks. It never says which way time is running or how fast: that is the shot's `clock`, and the player shows it as a core overlay (below).
 
-| `type` | What it tells the viewer | Members |
+| `type` | What it draws | Members |
 | --- | --- | --- |
-| `letterbox` | This is a film; its absence marks the live view | none |
-| `grade` | Colour grade | `mode`: `time-of-day` or a named look |
-| `rewind` | Simulation time is running backwards | `look`, `counter` |
-| `fast-forward` | Simulation time is skipping ahead | `look`, `counter` |
-| `shake` | Something broke at this moment | `on` or `t` |
+| `letterbox` | Black bars above and below; their absence marks the live view | none |
+| `vignette` | Darkened corners | none |
+| `grade` | A colour grade | `mode`: `time-of-day` (follows the clock), `night` or `desaturate` |
+| `tape` | A video-tape transport: scan lines, jitter and a "◀◀ REW" or "FF ▶▶" legend | `counter` |
+| `shake` | A brief camera shudder | `on` or `t` |
 | `flash` | A single white flash | `on` or `t` |
+| `fade` | A fade from or to black at the edge of a shot | `edge`: `in` or `out` (required); `dur` in seconds |
+| `highlight` | A ring or outline on one entity | `entity` (required), `asset`; `on` or `t` to start, `until` to stop |
+| `trail` | The path an entity has travelled | `entity` (required), `asset`; `length` in simulation seconds |
 | `flow` | Moving streaks driven by a series | `series`, `lanes` |
 
-**Looks.** An effect names what it means, and may add `look`: the name of a rendering in the player's effect bank, for example `"look": "tape"` for a 1980s video-tape rewind. A player without that look uses its own default for the effect. Fonts, colours and animation belong to the player; a package carries no stylesheets or fonts.
+- **`tape` has no direction.** The player reads the shot's clock and writes the legend itself: rewind when time runs backwards, fast-forward when it runs forwards. `counter` is `"clock"` to show simulation time, or `{"text": "− {n} years", "to": 11}` to count up to a number over the shot.
+- **`highlight` and `trail` point; they do not measure.** What a colour means belongs in an asset's `encodings` (section 7).
+- **Vendor effects and grade modes** use an `x-` prefix, for example `x-noir`.
+- **Appearance belongs to the player.** Fonts, colours and animation are the player's; a package carries no stylesheets or fonts.
+
+**Clock direction and speed.** Rewind, fast-forward, slow motion and freeze-frame are not effects. They are the shot's `clock` (section 10): a negative rate, a large rate, a rate below 1 and a rate of 0. A player MUST show when simulation time is running backwards or is stopped, and SHOULD show the rate otherwise, for example "◀◀ ×3300". This is a core overlay and does not depend on any effect.
 
 **No facts in effects.** With every effect and widget removed, a text reader must still be able to tell the whole story.
 
-A player MUST suppress `shake` and `flash` when the user has asked for reduced motion.
+A player MUST suppress `shake`, `flash` and the jitter of `tape` when the user has asked for reduced motion.
 
 **`style`** sets defaults: `letterbox` (boolean), `hostUi` (boolean, whether the host application's interface stays visible), `ease`, `effects` and `credit` (a line of text shown throughout).
 
@@ -626,3 +634,5 @@ Not yet validated: no player implements this draft. The False Alarm manifest pas
 - A take's `basis` is optional and describes its premise only. The basis shown is worked out from the take's parts.
 - A take's `label` is its name only. The player adds the tag.
 - Assets gain `encodings`; metrics and ratings gain `scope`.
+- Effects are named by how they look. `rewind` and `fast-forward` are replaced by one `tape` effect with no direction, and the `look` member is removed. Direction and speed come from the shot's clock and are a core overlay.
+- New effects: `vignette`, `fade`, `highlight` and `trail`. `grade` gains the modes `night` and `desaturate`.
