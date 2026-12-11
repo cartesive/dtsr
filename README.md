@@ -14,6 +14,7 @@ This repository holds the draft specification (this file), its JSON Schema and o
 | `tools/basis.py` | Reference implementation of the basis rule (section 9) |
 | `tests/test_basis.py` | Checks the basis rule against the example and small made-up manifests |
 | `design/` | Design notes behind changes to the draft |
+| `research/` | Research notes, such as candidate events for future scenarios |
 
 ## 1. Purpose and scope
 
