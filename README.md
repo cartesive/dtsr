@@ -10,6 +10,8 @@ This repository holds the draft specification (this file), its JSON Schema and o
 | `schema/dtsr-0.2.schema.json` | JSON Schema (draft 2020-12) for a manifest |
 | `examples/false-alarm/manifest.json` | The False Alarm replay as a manifest. Its data files are not included. |
 | `examples/ravenhall/manifest.json` | The Ravenhall tipping-bay trailer as a manifest: three simulated takes. Its data files are not included. |
+| `examples/decline-haulage/` | An illustrative underground decline as a complete package: manifest, CZML tracks, models and series. Four simulated takes, each the median of 200 runs. |
+| `demos/` | Two browser demos on CesiumJS: a small player for the decline package, and a stand-in replay of the Ravenhall shot list. See `demos/README.md`. |
 | `tests/test_schema.py` | Checks the example passes the schema and that broken variants fail |
 | `tools/basis.py` | Reference implementation of the basis rule (section 9) |
 | `tests/test_basis.py` | Checks the basis rule against the example and small made-up manifests |
