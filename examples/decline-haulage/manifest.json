@@ -1,0 +1,1316 @@
+{
+ "dtsr": "0.2",
+ "id": "decline-haulage-truck-or-bays",
+ "title": "One more truck, or more passing bays?",
+ "summary": "One day shift on a single-lane underground decline, simulated 200 times under four fleet and passing-bay options.",
+ "metadata": {
+  "version": "0.1",
+  "created": "2026-12-18",
+  "language": "en-AU",
+  "authors": [
+   {
+    "name": "Demo build script",
+    "role": "generator"
+   }
+  ],
+  "license": "NOASSERTION",
+  "disclaimer": "An illustrative mine. The layout, fleet, speeds, delays and the shift plan are invented. This is not any company's data, design or plan.",
+  "generator": {
+   "name": "demos/decline-haulage/build.mjs",
+   "version": "0.1"
+  },
+  "type": "operations",
+  "keywords": [
+   "underground",
+   "decline",
+   "haulage",
+   "passing-bays",
+   "fleet",
+   "ensemble"
+  ]
+ },
+ "requires": {
+  "view": "3d",
+  "ground": "ellipsoid"
+ },
+ "assets": {
+  "imagery": {
+   "type": "imagery-xyz",
+   "role": "context",
+   "redistributable": false,
+   "href": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+   "attribution": "Imagery: Esri, Maxar, Earthstar Geographics",
+   "basisNote": "Real imagery of an indicative location. The mine drawn beneath it does not exist."
+  },
+  "mine": {
+   "type": "czml",
+   "role": "context",
+   "href": "data/mine.czml",
+   "basis": "illustrative",
+   "basisNote": "An invented decline, three levels and a surface pad. Not a real mine design."
+  },
+  "bays-two": {
+   "type": "czml",
+   "role": "take",
+   "href": "data/bays-two.czml",
+   "basis": "illustrative",
+   "basisNote": "Bay positions are invented."
+  },
+  "bays-six": {
+   "type": "czml",
+   "role": "take",
+   "href": "data/bays-six.czml",
+   "basis": "illustrative",
+   "basisNote": "Bay positions are invented."
+  },
+  "truck-empty": {
+   "type": "gltf",
+   "role": "dependency",
+   "href": "models/truck-empty.glb",
+   "usedBy": [
+    "run-a",
+    "run-b",
+    "run-c",
+    "run-d"
+   ]
+  },
+  "truck-loaded": {
+   "type": "gltf",
+   "role": "dependency",
+   "href": "models/truck-loaded.glb",
+   "usedBy": [
+    "run-a",
+    "run-b",
+    "run-c",
+    "run-d"
+   ]
+  },
+  "run-a": {
+   "type": "czml",
+   "role": "take",
+   "href": "data/run-a.czml",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4203,
+    "parameters": {
+     "trucks": 4,
+     "passingBays": 2,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 103,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "encodings": [
+    {
+     "channel": "color",
+     "meaning": "Dot colour shows load: orange is a loaded truck, white is an empty one."
+    }
+   ]
+  },
+  "tonnes-a": {
+   "type": "series",
+   "role": "data",
+   "href": "data/tonnes-a.json",
+   "unit": "t",
+   "interpolate": "step",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4203,
+    "parameters": {
+     "trucks": 4,
+     "passingBays": 2,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 103,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "thresholds": {
+    "plan": {
+     "value": 2300,
+     "label": "Shift plan"
+    }
+   }
+  },
+  "run-b": {
+   "type": "czml",
+   "role": "take",
+   "href": "data/run-b.czml",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4122,
+    "parameters": {
+     "trucks": 5,
+     "passingBays": 2,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 22,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "encodings": [
+    {
+     "channel": "color",
+     "meaning": "Dot colour shows load: orange is a loaded truck, white is an empty one."
+    }
+   ]
+  },
+  "tonnes-b": {
+   "type": "series",
+   "role": "data",
+   "href": "data/tonnes-b.json",
+   "unit": "t",
+   "interpolate": "step",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4122,
+    "parameters": {
+     "trucks": 5,
+     "passingBays": 2,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 22,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "thresholds": {
+    "plan": {
+     "value": 2300,
+     "label": "Shift plan"
+    }
+   }
+  },
+  "run-c": {
+   "type": "czml",
+   "role": "take",
+   "href": "data/run-c.czml",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4190,
+    "parameters": {
+     "trucks": 4,
+     "passingBays": 6,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 90,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "encodings": [
+    {
+     "channel": "color",
+     "meaning": "Dot colour shows load: orange is a loaded truck, white is an empty one."
+    }
+   ]
+  },
+  "tonnes-c": {
+   "type": "series",
+   "role": "data",
+   "href": "data/tonnes-c.json",
+   "unit": "t",
+   "interpolate": "step",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4190,
+    "parameters": {
+     "trucks": 4,
+     "passingBays": 6,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 90,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "thresholds": {
+    "plan": {
+     "value": 2300,
+     "label": "Shift plan"
+    }
+   }
+  },
+  "run-d": {
+   "type": "czml",
+   "role": "take",
+   "href": "data/run-d.czml",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4169,
+    "parameters": {
+     "trucks": 5,
+     "passingBays": 6,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 69,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "encodings": [
+    {
+     "channel": "color",
+     "meaning": "Dot colour shows load: orange is a loaded truck, white is an empty one."
+    }
+   ]
+  },
+  "tonnes-d": {
+   "type": "series",
+   "role": "data",
+   "href": "data/tonnes-d.json",
+   "unit": "t",
+   "interpolate": "step",
+   "basis": "simulated",
+   "production": {
+    "model": "decline-haulage (sim.mjs)",
+    "version": "0.1",
+    "date": "2026-12-18",
+    "seed": 4169,
+    "parameters": {
+     "trucks": 5,
+     "passingBays": 6,
+     "payloadTonnes": 50,
+     "shiftHours": 10,
+     "loadedSpeedKmh": 7.9,
+     "emptySpeedKmh": 18,
+     "gradient": "1 in 7",
+     "declineMetres": 3203
+    },
+    "ensemble": {
+     "runs": 200,
+     "run": 69,
+     "selection": "median",
+     "criterion": "Median tonnes hauled to the ROM pad in the shift."
+    }
+   },
+   "thresholds": {
+    "plan": {
+     "value": 2300,
+     "label": "Shift plan"
+    }
+   }
+  }
+ },
+ "scene": {
+  "frame": {
+   "origin": [146.3, -32.2],
+   "bearing": 90
+  },
+  "clock": {
+   "epoch": "2027-03-01T20:00:00Z",
+   "end": 36000,
+   "timeZone": "Australia/Sydney"
+  },
+  "moments": {
+   "shiftStart": {
+    "at": 0,
+    "label": "Shift starts, 7:00 am"
+   },
+   "compare": {
+    "at": 5725,
+    "label": "An empty truck is held in a bay while loaded trucks climb past"
+   },
+   "shiftEnd": {
+    "at": 36000,
+    "label": "Shift ends, 5:00 pm"
+   }
+  },
+  "anchors": {
+   "portal": {
+    "local": [0, 0, 2]
+   },
+   "rom": {
+    "local": [-240, 40, 2]
+   },
+   "mid": {
+    "local": [150, -20, -215]
+   },
+   "level1": {
+    "local": [300, 0, -346.78]
+   },
+   "level3": {
+    "local": [360, 0, -444.37]
+   }
+  },
+  "ready": {
+   "assets": [
+    "mine",
+    "bays-two",
+    "run-a"
+   ]
+  }
+ },
+ "context": {
+  "summary": "Trucks carry 50 tonnes from three levels up a 3,203 metre decline to the ROM pad. The decline is one lane wide. Loaded trucks have right of way; empty trucks going down wait in passing bays until the lane ahead is clear.",
+  "place": "Illustrative underground mine (location indicative, Cobar Basin, NSW)",
+  "window": [0, 36000],
+  "rule": "Loaded trucks have right of way.",
+  "assets": [
+   "imagery",
+   "mine"
+  ]
+ },
+ "takes": {
+  "A": {
+   "label": "Today",
+   "assets": [
+    "bays-two",
+    "run-a"
+   ],
+   "divergesAt": 0,
+   "change": "Four trucks. Passing bays at two points on the decline."
+  },
+  "B": {
+   "label": "Add a truck",
+   "assets": [
+    "bays-two",
+    "run-b"
+   ],
+   "divergesAt": 0,
+   "change": "A fifth truck. Same two passing bays."
+  },
+  "C": {
+   "label": "Add four bays",
+   "assets": [
+    "bays-six",
+    "run-c"
+   ],
+   "divergesAt": 0,
+   "change": "Four more passing bays, one about every 360 metres. Same four trucks."
+  },
+  "D": {
+   "label": "Bays, then a truck",
+   "assets": [
+    "bays-six",
+    "run-d"
+   ],
+   "divergesAt": 0,
+   "change": "Four more passing bays and a fifth truck."
+  }
+ },
+ "assumptions": [
+  {
+   "id": "layout",
+   "basis": "illustrative",
+   "appliesTo": [
+    "mine",
+    "bays-two",
+    "bays-six"
+   ],
+   "statement": "The decline is 3,203 m long at 1 in 7, reaching 448 m depth, with three loading levels. It is invented."
+  },
+  {
+   "id": "speeds",
+   "basis": "illustrative",
+   "appliesTo": [
+    "run-a",
+    "run-b",
+    "run-c",
+    "run-d"
+   ],
+   "statement": "Loaded trucks climb at about 8 km/h and empty trucks descend at about 18 km/h, varying a few percent by trip and by shift."
+  },
+  {
+   "id": "delays",
+   "basis": "illustrative",
+   "appliesTo": [
+    "run-a",
+    "run-b",
+    "run-c",
+    "run-d"
+   ],
+   "statement": "Loading takes about 5.5 minutes; 1 load in 20 is held up a further 5 to 15 minutes; about 1 cycle in 80 ends in a 20 to 60 minute breakdown."
+  },
+  {
+   "id": "plan",
+   "basis": "illustrative",
+   "appliesTo": [
+    "tonnes-a",
+    "tonnes-b",
+    "tonnes-c",
+    "tonnes-d"
+   ],
+   "statement": "The shift plan of 2,300 t is invented."
+  },
+  {
+   "id": "stope",
+   "basis": "illustrative",
+   "appliesTo": [
+    "outcomes"
+   ],
+   "statement": "Stope haulage days assume two shifts a day and that shifts are independent of each other."
+  },
+  {
+   "id": "cost",
+   "basis": "illustrative",
+   "appliesTo": [
+    "outcomes"
+   ],
+   "statement": "No costs are modelled. The price of a truck against the price of cutting bays is not compared."
+  }
+ ],
+ "subjects": {
+  "fleet": {
+   "name": "Haul trucks",
+   "kind": "vehicle"
+  },
+  "decline": {
+   "name": "Decline",
+   "kind": "structure",
+   "entities": [
+    {
+     "asset": "mine",
+     "entity": "decline"
+    }
+   ]
+  }
+ },
+ "outcomes": {
+  "verdict": "On this decline the lane is the constraint, not the fleet. A fifth truck adds 100 t to the median shift, because trucks already spend 27% of their time waiting in bays. Four more bays add 550 t with the same four trucks, and only then does a fifth truck pay, adding a further 500 t. Costs are not modelled.",
+  "risks": {
+   "plan-miss": {
+    "event": "A shift hauls less than the 2,300 t plan",
+    "subject": "fleet",
+    "criteria": "Share of 200 simulated shifts under plan."
+   }
+  },
+  "byTake": {
+   "A": {
+    "basis": "simulated",
+    "summary": "Median 1,900 t a shift; plan met in 0% of 200 runs.",
+    "ratings": {
+     "plan-miss": {
+      "likelihood": "almost-certain",
+      "consequence": "minor",
+      "scope": "ensemble",
+      "note": "Likelihood is the share of runs under plan. The consequence rating is a placeholder."
+     }
+    },
+    "metrics": [
+     {
+      "id": "tonnes-shown",
+      "name": "Tonnes hauled, run shown",
+      "value": 1900,
+      "unit": "t",
+      "scope": "run"
+     },
+     {
+      "id": "tonnes-p10",
+      "name": "Tonnes a shift, 1 run in 10 is below",
+      "value": 1800,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p50",
+      "name": "Tonnes a shift, median",
+      "value": 1900,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p90",
+      "name": "Tonnes a shift, 1 run in 10 is above",
+      "value": 2000,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "plan-met",
+      "name": "Shifts that meet plan",
+      "value": 0,
+      "unit": "%",
+      "scope": "ensemble",
+      "risk": "plan-miss"
+     },
+     {
+      "id": "cycle",
+      "name": "Average truck cycle",
+      "kind": "delay",
+      "value": 58,
+      "unit": "min",
+      "scope": "ensemble"
+     },
+     {
+      "id": "bay-wait",
+      "name": "Truck time spent waiting in bays",
+      "value": 27,
+      "unit": "%",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days",
+      "name": "Days to haul a 60,000 t stope, median",
+      "kind": "delay",
+      "value": 16,
+      "unit": "d",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days-p90",
+      "name": "Days to haul it, 9 times in 10 within",
+      "kind": "delay",
+      "value": 16,
+      "unit": "d",
+      "scope": "ensemble"
+     }
+    ]
+   },
+   "B": {
+    "basis": "simulated",
+    "summary": "Median 2,000 t a shift; plan met in 0% of 200 runs.",
+    "ratings": {
+     "plan-miss": {
+      "likelihood": "almost-certain",
+      "consequence": "minor",
+      "scope": "ensemble",
+      "note": "Likelihood is the share of runs under plan. The consequence rating is a placeholder."
+     }
+    },
+    "metrics": [
+     {
+      "id": "tonnes-shown",
+      "name": "Tonnes hauled, run shown",
+      "value": 2000,
+      "unit": "t",
+      "scope": "run"
+     },
+     {
+      "id": "tonnes-p10",
+      "name": "Tonnes a shift, 1 run in 10 is below",
+      "value": 1850,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p50",
+      "name": "Tonnes a shift, median",
+      "value": 2000,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p90",
+      "name": "Tonnes a shift, 1 run in 10 is above",
+      "value": 2100,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "plan-met",
+      "name": "Shifts that meet plan",
+      "value": 0,
+      "unit": "%",
+      "scope": "ensemble",
+      "risk": "plan-miss"
+     },
+     {
+      "id": "cycle",
+      "name": "Average truck cycle",
+      "kind": "delay",
+      "value": 68.5,
+      "unit": "min",
+      "scope": "ensemble"
+     },
+     {
+      "id": "bay-wait",
+      "name": "Truck time spent waiting in bays",
+      "value": 39,
+      "unit": "%",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days",
+      "name": "Days to haul a 60,000 t stope, median",
+      "kind": "delay",
+      "value": 15.5,
+      "unit": "d",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days-p90",
+      "name": "Days to haul it, 9 times in 10 within",
+      "kind": "delay",
+      "value": 15.5,
+      "unit": "d",
+      "scope": "ensemble"
+     }
+    ]
+   },
+   "C": {
+    "basis": "simulated",
+    "summary": "Median 2,450 t a shift; plan met in 97% of 200 runs.",
+    "ratings": {
+     "plan-miss": {
+      "likelihood": "rare",
+      "consequence": "minor",
+      "scope": "ensemble",
+      "note": "Likelihood is the share of runs under plan. The consequence rating is a placeholder."
+     }
+    },
+    "metrics": [
+     {
+      "id": "tonnes-shown",
+      "name": "Tonnes hauled, run shown",
+      "value": 2450,
+      "unit": "t",
+      "scope": "run"
+     },
+     {
+      "id": "tonnes-p10",
+      "name": "Tonnes a shift, 1 run in 10 is below",
+      "value": 2300,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p50",
+      "name": "Tonnes a shift, median",
+      "value": 2450,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p90",
+      "name": "Tonnes a shift, 1 run in 10 is above",
+      "value": 2550,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "plan-met",
+      "name": "Shifts that meet plan",
+      "value": 97,
+      "unit": "%",
+      "scope": "ensemble",
+      "risk": "plan-miss"
+     },
+     {
+      "id": "cycle",
+      "name": "Average truck cycle",
+      "kind": "delay",
+      "value": 45.5,
+      "unit": "min",
+      "scope": "ensemble"
+     },
+     {
+      "id": "bay-wait",
+      "name": "Truck time spent waiting in bays",
+      "value": 6,
+      "unit": "%",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days",
+      "name": "Days to haul a 60,000 t stope, median",
+      "kind": "delay",
+      "value": 12.5,
+      "unit": "d",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days-p90",
+      "name": "Days to haul it, 9 times in 10 within",
+      "kind": "delay",
+      "value": 12.5,
+      "unit": "d",
+      "scope": "ensemble"
+     }
+    ]
+   },
+   "D": {
+    "basis": "simulated",
+    "summary": "Median 2,950 t a shift; plan met in 100% of 200 runs.",
+    "ratings": {
+     "plan-miss": {
+      "likelihood": "rare",
+      "consequence": "minor",
+      "scope": "ensemble",
+      "note": "Likelihood is the share of runs under plan. The consequence rating is a placeholder."
+     }
+    },
+    "metrics": [
+     {
+      "id": "tonnes-shown",
+      "name": "Tonnes hauled, run shown",
+      "value": 2950,
+      "unit": "t",
+      "scope": "run"
+     },
+     {
+      "id": "tonnes-p10",
+      "name": "Tonnes a shift, 1 run in 10 is below",
+      "value": 2800,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p50",
+      "name": "Tonnes a shift, median",
+      "value": 2950,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "tonnes-p90",
+      "name": "Tonnes a shift, 1 run in 10 is above",
+      "value": 3100,
+      "unit": "t",
+      "scope": "ensemble"
+     },
+     {
+      "id": "plan-met",
+      "name": "Shifts that meet plan",
+      "value": 100,
+      "unit": "%",
+      "scope": "ensemble",
+      "risk": "plan-miss"
+     },
+     {
+      "id": "cycle",
+      "name": "Average truck cycle",
+      "kind": "delay",
+      "value": 46.8,
+      "unit": "min",
+      "scope": "ensemble"
+     },
+     {
+      "id": "bay-wait",
+      "name": "Truck time spent waiting in bays",
+      "value": 8,
+      "unit": "%",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days",
+      "name": "Days to haul a 60,000 t stope, median",
+      "kind": "delay",
+      "value": 10.5,
+      "unit": "d",
+      "scope": "ensemble"
+     },
+     {
+      "id": "stope-days-p90",
+      "name": "Days to haul it, 9 times in 10 within",
+      "kind": "delay",
+      "value": 10.5,
+      "unit": "d",
+      "scope": "ensemble"
+     }
+    ]
+   }
+  }
+ },
+ "widgets": {
+  "siteClock": {
+   "type": "clock",
+   "title": "Shift time",
+   "format": "HH:mm"
+  },
+  "gaugeA": {
+   "type": "gauge",
+   "series": "tonnes-a",
+   "title": "Hauled this shift",
+   "max": 3200,
+   "threshold": "plan"
+  },
+  "gaugeB": {
+   "type": "gauge",
+   "series": "tonnes-b",
+   "title": "Hauled this shift",
+   "max": 3200,
+   "threshold": "plan"
+  },
+  "gaugeC": {
+   "type": "gauge",
+   "series": "tonnes-c",
+   "title": "Hauled this shift",
+   "max": 3200,
+   "threshold": "plan"
+  },
+  "gaugeD": {
+   "type": "gauge",
+   "series": "tonnes-d",
+   "title": "Hauled this shift",
+   "max": 3200,
+   "threshold": "plan"
+  },
+  "risk": {
+   "type": "table",
+   "title": "Shifts that meet the 2,300 t plan",
+   "metrics": [
+    "A.plan-met",
+    "B.plan-met",
+    "C.plan-met",
+    "D.plan-met"
+   ]
+  },
+  "stope": {
+   "type": "table",
+   "title": "Days to haul a 60,000 t stope (9 in 10)",
+   "metrics": [
+    "A.stope-days-p90",
+    "B.stope-days-p90",
+    "C.stope-days-p90",
+    "D.stope-days-p90"
+   ]
+  }
+ },
+ "cameras": {
+  "xray": {
+   "target": "mid",
+   "heading": [35, 70],
+   "pitch": [-24, -16],
+   "range": [1500, 1250]
+  }
+ },
+ "style": {
+  "letterbox": true,
+  "hostUi": false,
+  "ease": "smooth",
+  "effects": [
+   {
+    "type": "vignette"
+   }
+  ],
+  "credit": "Illustrative mine · Imagery: Esri, Maxar, Earthstar Geographics · CesiumJS"
+ },
+ "cuts": {
+  "trailer": {
+   "shots": "*"
+  }
+ },
+ "intro": {
+  "settle": 4
+ },
+ "shots": [
+  {
+   "id": "surface",
+   "dur": 6,
+   "take": "A",
+   "clock": {
+    "at": 420,
+    "rate": 30
+   },
+   "camera": {
+    "target": "portal",
+    "heading": [300, 340],
+    "pitch": [-32, -22],
+    "range": [700, 420]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.5,
+     "text": "One decline. One lane.",
+     "sub": "Day shift · 7:00 am"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 1
+    }
+   }
+  },
+  {
+   "id": "xray",
+   "dur": 7,
+   "take": "A",
+   "clock": {
+    "rate": 90
+   },
+   "camera": "xray",
+   "show": [
+    {
+     "widget": "siteClock"
+    },
+    {
+     "widget": "gaugeA"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.5,
+     "text": "Every load climbs 448 metres.",
+     "sub": "3,203 m of ramp · four trucks"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0.18
+    }
+   }
+  },
+  {
+   "id": "climb",
+   "dur": 6,
+   "take": "A",
+   "clock": {
+    "at": 4496,
+    "rate": 5
+   },
+   "camera": {
+    "target": {
+     "entity": "truck-1",
+     "asset": "run-a"
+    },
+    "heading": [150, 215],
+    "pitch": [-14, -8],
+    "range": [70, 38]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.6,
+     "text": "Loaded trucks have right of way."
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0
+    },
+    "authoring": {
+     "query": "First loaded truck climbing between 150 m and 260 m depth after 7:40 am."
+    }
+   }
+  },
+  {
+   "id": "wait",
+   "dur": 7,
+   "take": "A",
+   "clock": {
+    "at": {
+     "moment": "compare"
+    },
+    "rate": 14
+   },
+   "camera": {
+    "target": {
+     "entity": "truck-1",
+     "asset": "run-a"
+    },
+    "heading": [20, 75],
+    "pitch": [-22, -14],
+    "range": [120, 75]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.5,
+     "text": "So empty trucks wait.",
+     "sub": "27% of truck time is spent in a bay"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0
+    },
+    "authoring": {
+     "query": "First empty truck held in a passing bay for four minutes or more after 8:23 am; start 15 s into the wait."
+    }
+   }
+  },
+  {
+   "id": "add-truck",
+   "dur": 6.5,
+   "take": "B",
+   "clock": {
+    "at": 34500,
+    "rate": 220
+   },
+   "camera": {
+    "target": "mid",
+    "heading": [70, 100],
+    "pitch": [-24, -16],
+    "range": [1500, 1250]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    },
+    {
+     "widget": "gaugeB"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.4,
+     "text": "Add a fifth truck?",
+     "sub": "+100 t a shift · plan still missed"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0.18
+    }
+   }
+  },
+  {
+   "id": "rewind",
+   "dur": 3.2,
+   "take": "B",
+   "clock": {
+    "to": {
+     "moment": "shiftStart"
+    }
+   },
+   "camera": {
+    "target": "mid",
+    "heading": [100, 86],
+    "pitch": [-24, -16],
+    "range": [1500, 1250]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    }
+   ],
+   "effects": [
+    {
+     "type": "tape"
+    },
+    {
+     "type": "grade",
+     "mode": "desaturate"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.15,
+     "text": "Rewind.",
+     "place": "center"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0.18
+    }
+   }
+  },
+  {
+   "id": "add-bays",
+   "dur": 7.5,
+   "take": "C",
+   "clock": {
+    "at": 300,
+    "to": 36000
+   },
+   "camera": {
+    "target": "mid",
+    "heading": [86, 130],
+    "pitch": [-24, -16],
+    "range": [1500, 1250]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    },
+    {
+     "widget": "gaugeC"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.4,
+     "text": "Or cut four more passing bays.",
+     "sub": "+550 t a shift · same four trucks"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0.18
+    }
+   }
+  },
+  {
+   "id": "both",
+   "dur": 6,
+   "take": "D",
+   "clock": {
+    "at": {
+     "moment": "compare"
+    },
+    "rate": 40
+   },
+   "camera": {
+    "target": "level1",
+    "heading": [200, 250],
+    "pitch": [-18, -10],
+    "range": [520, 380]
+   },
+   "show": [
+    {
+     "widget": "siteClock"
+    },
+    {
+     "widget": "gaugeD"
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.4,
+     "text": "Then the fifth truck pays.",
+     "sub": "A further +500 t a shift"
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0
+    }
+   }
+  },
+  {
+   "id": "risk",
+   "dur": 8,
+   "take": "C",
+   "clock": {
+    "rate": 60
+   },
+   "camera": {
+    "target": "mid",
+    "heading": [130, 165],
+    "pitch": [-24, -16],
+    "range": [1500, 1250]
+   },
+   "show": [
+    {
+     "widget": "risk"
+    },
+    {
+     "widget": "stope",
+     "t": 3.6
+    }
+   ],
+   "titles": [
+    {
+     "t": 0.4,
+     "text": "200 shifts each. Not one lucky run."
+    }
+   ],
+   "extensions": {
+    "subsurface": {
+     "surfaceOpacity": 0.18
+    }
+   }
+  }
+ ],
+ "handoff": {
+  "take": "C",
+  "at": 5400,
+  "rate": 60,
+  "camera": {
+   "target": "mid",
+   "heading": 60,
+   "pitch": -20,
+   "range": 1350
+  },
+  "message": "Your turn. Drag the timeline."
+ },
+ "extensions": {
+  "subsurface": {
+   "surfaceOpacity": 0.18,
+   "note": "Not in DTSR 0.2. Shots set how opaque the ground surface is: 1 is solid, 0 is hidden."
+  },
+  "x-ensemble": {
+   "note": "Not in DTSR 0.2. Tonnes hauled in each of the runs, so a reader can draw the spread.",
+   "plan": 2300,
+   "unit": "t",
+   "tonnes": {
+    "A": [1900, 1950, 1900, 1950, 1950, 1850, 1900, 1900, 1950, 1750, 2050, 2000, 1900, 1750, 1900, 1850, 1850, 2000, 1950, 1900, 1850, 1900, 1900, 1700, 1850, 2050, 1850, 1950, 1950, 1750, 1900, 1950, 2000, 1950, 2000, 1800, 1900, 1900, 1900, 2000, 2050, 1850, 1800, 1900, 1900, 1850, 1900, 1950, 1800, 1950, 1900, 1850, 2100, 1850, 1950, 1850, 1800, 1900, 1950, 1700, 1850, 1750, 1850, 1900, 1950, 1850, 1850, 1850, 2000, 1700, 1850, 1850, 2050, 1900, 1750, 1900, 1850, 1950, 2050, 2000, 1950, 1900, 1950, 1800, 1850, 1950, 1800, 1850, 1850, 1950, 1750, 1900, 1850, 1950, 1900, 2000, 1950, 1900, 1900, 1900, 1850, 1850, 1900, 1750, 2050, 1900, 1800, 1900, 1850, 1850, 1850, 1900, 1850, 1850, 1900, 1800, 2000, 2000, 1950, 1950, 1950, 2100, 1800, 2000, 1850, 1900, 1950, 1850, 1900, 1750, 2050, 2000, 1900, 2000, 1850, 1850, 1900, 1900, 2000, 2000, 1900, 1950, 1900, 2000, 2000, 1850, 1900, 2000, 1950, 1900, 1850, 1900, 1800, 1750, 1900, 1900, 1950, 1800, 1900, 1950, 1850, 1900, 1850, 2000, 2100, 1900, 1950, 1750, 2000, 1850, 1950, 1900, 2050, 1800, 2000, 1800, 1950, 1800, 1900, 1950, 1950, 1800, 1850, 1950, 1800, 1950, 2000, 1750, 2100, 2000, 1850, 1950, 1750, 1900, 1900, 1900, 1850, 1950, 2000, 2100],
+    "B": [1950, 2000, 1950, 2050, 1950, 1900, 2050, 1950, 1950, 1950, 2150, 2000, 1950, 1750, 2100, 1900, 2050, 1950, 2100, 1950, 1900, 2000, 2000, 1750, 1950, 2150, 1900, 2100, 2050, 1800, 2000, 2050, 2100, 2050, 2050, 1850, 1950, 2100, 1950, 2050, 2100, 2000, 1950, 2000, 1950, 1950, 2100, 2100, 1800, 2000, 2000, 1950, 2100, 1850, 2000, 1850, 1900, 1900, 2100, 1850, 1950, 1850, 1850, 2000, 1950, 1950, 1900, 1900, 2100, 1750, 1950, 1950, 2100, 2050, 1800, 1950, 2050, 1900, 2100, 2050, 2050, 1950, 1950, 1850, 1950, 2100, 1900, 1900, 1950, 2000, 1850, 2050, 1850, 1950, 1950, 2100, 2000, 2000, 2100, 2000, 1900, 1950, 2000, 1800, 2100, 1950, 1850, 1950, 1950, 1900, 2000, 1950, 2000, 1900, 1950, 2000, 2000, 2050, 2100, 1950, 2050, 2100, 1850, 2150, 1950, 1900, 2000, 1850, 1900, 1850, 2150, 2100, 2050, 2150, 1900, 1900, 1900, 1900, 2000, 2000, 2000, 2000, 1950, 2000, 2050, 1900, 2000, 2100, 2000, 2000, 2000, 1950, 1950, 1900, 1850, 2000, 2000, 1900, 1950, 2100, 1950, 2000, 1850, 2100, 2100, 2050, 2050, 1850, 2100, 1900, 2050, 2000, 2000, 1850, 2000, 1950, 2050, 1900, 2050, 2050, 2000, 1850, 1950, 2050, 1900, 2050, 2050, 1850, 2150, 2050, 2000, 2050, 1950, 2000, 2000, 1950, 2050, 1900, 2050, 2100],
+    "C": [2350, 2400, 2450, 2500, 2400, 2300, 2500, 2350, 2350, 2450, 2500, 2500, 2500, 2300, 2600, 2500, 2350, 2550, 2500, 2350, 2400, 2500, 2450, 2250, 2350, 2600, 2500, 2350, 2450, 2300, 2550, 2500, 2600, 2450, 2550, 2200, 2450, 2500, 2350, 2550, 2500, 2450, 2300, 2350, 2350, 2450, 2600, 2450, 2400, 2450, 2400, 2400, 2500, 2400, 2450, 2350, 2350, 2400, 2500, 2350, 2350, 2350, 2400, 2450, 2450, 2400, 2350, 2350, 2400, 2200, 2400, 2350, 2550, 2450, 2200, 2450, 2500, 2450, 2600, 2500, 2500, 2500, 2500, 2300, 2450, 2550, 2400, 2350, 2350, 2450, 2300, 2500, 2350, 2350, 2350, 2500, 2450, 2400, 2350, 2500, 2350, 2400, 2550, 2350, 2550, 2300, 2350, 2350, 2450, 2300, 2450, 2400, 2500, 2350, 2500, 2350, 2550, 2500, 2500, 2400, 2500, 2600, 2300, 2600, 2450, 2400, 2400, 2300, 2400, 2300, 2600, 2450, 2500, 2650, 2450, 2300, 2350, 2450, 2500, 2450, 2500, 2400, 2450, 2550, 2500, 2350, 2500, 2500, 2450, 2450, 2450, 2400, 2400, 2350, 2250, 2500, 2500, 2300, 2500, 2500, 2500, 2450, 2300, 2600, 2600, 2400, 2600, 2300, 2500, 2450, 2500, 2450, 2500, 2250, 2500, 2450, 2500, 2450, 2500, 2350, 2500, 2450, 2450, 2450, 2400, 2450, 2500, 2350, 2600, 2550, 2400, 2500, 2350, 2500, 2450, 2450, 2450, 2450, 2550, 2600],
+    "D": [2850, 2800, 2950, 3200, 2900, 2800, 3050, 2950, 2900, 3000, 3050, 2950, 2950, 2800, 2950, 2950, 2950, 3000, 3100, 2900, 2950, 2900, 2950, 2650, 2900, 3150, 3050, 3000, 2950, 2800, 3000, 3100, 3100, 2950, 2950, 2800, 2950, 3050, 2900, 3000, 3000, 2900, 2800, 2900, 2900, 2850, 3050, 3050, 2950, 3000, 2950, 2950, 3100, 2900, 2900, 2850, 2850, 2950, 3000, 2800, 2900, 2850, 2900, 2900, 2950, 2850, 2900, 2900, 2950, 2750, 2950, 2950, 3050, 2950, 2750, 3000, 3000, 2900, 3200, 3100, 2900, 2950, 2900, 2750, 2900, 3100, 2800, 2850, 2800, 3050, 2750, 3100, 2800, 3000, 3000, 3000, 2900, 2900, 3000, 3050, 2900, 2900, 3050, 2750, 3050, 3050, 2950, 2850, 2900, 2900, 2950, 2950, 3100, 2800, 2900, 2850, 3100, 3000, 3050, 3000, 3000, 3150, 2850, 3100, 2900, 3000, 3050, 2850, 2950, 2750, 3150, 3150, 2950, 3150, 2900, 2950, 2950, 3050, 3050, 3100, 3000, 2850, 2800, 3050, 3000, 2900, 3000, 3100, 2900, 3050, 2900, 2900, 2800, 2800, 2900, 2950, 3100, 2800, 2900, 3050, 2900, 2900, 2750, 3200, 3150, 2950, 3050, 2700, 3050, 2850, 3000, 3000, 3050, 2800, 3000, 2900, 3050, 2950, 3050, 3000, 2950, 2900, 2950, 3000, 2800, 3000, 3050, 2750, 3200, 3000, 2900, 3050, 2900, 3100, 2900, 3000, 3050, 3000, 3050, 3050]
+   }
+  }
+ },
+ "extensionsRequired": [
+  "subsurface"
+ ]
+}
