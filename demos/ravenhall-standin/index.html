@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ravenhall tipping bays · stand-in replay</title>
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Widgets/widgets.css">
+<style>
+  :root { --ink: #f4f1ea; --dim: rgba(244,241,234,.68); --accent: #ffb547; --bar: 9vh; }
+  html, body { margin: 0; height: 100%; background: #0b0d10; color: var(--ink); overflow: hidden;
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  #map canvas { transition: filter .35s; }
+  .cesium-viewer-bottom { display: none; }
+  .cesium-viewer-timelineContainer { transition: opacity .5s; }
+  body.cine .cesium-viewer-timelineContainer { opacity: 0; pointer-events: none; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  #vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); opacity: 0; transition: opacity .6s; }
+  body.cine #vignette.on { opacity: 1; }
+  .bar { position: absolute; left: 0; right: 0; height: var(--bar); background: #000; transition: transform .7s cubic-bezier(.6,0,.2,1); }
+  #barTop { top: 0; transform: translateY(-100%); } #barBot { bottom: 0; transform: translateY(100%); }
+  body.letterbox #barTop, body.letterbox #barBot { transform: none; }
+  #tape { opacity: 0; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.07) 0 1px, transparent 1px 4px); mix-blend-mode: screen; }
+  #tape.on { opacity: 1; }
+  #tape.on.jitter { animation: jit .12s steps(2) infinite; }
+  @keyframes jit { 0% { transform: translate(0,0); } 50% { transform: translate(1.5px,-2px); } 100% { transform: translate(-1px,1px); } }
+  #tapeLegend { position: absolute; top: calc(var(--bar) + 4vh); right: 5vw; font: 600 clamp(18px, 2.6vw, 34px)/1 ui-monospace, Menlo, monospace;
+    letter-spacing: .12em; text-shadow: 0 0 12px rgba(255,255,255,.5); display: none; }
+  #tape.on + #tapeLegend { display: block; }
+
+  #chip { position: absolute; top: calc(var(--bar) + 2.4vh); left: 4vw; font-size: clamp(10px, 1.05vw, 13px); letter-spacing: .16em; text-transform: uppercase;
+    background: rgba(8,10,12,.62); border-left: 3px solid var(--accent); padding: .55em .9em; backdrop-filter: blur(6px); opacity: 0; transition: opacity .4s; }
+  #chip.on { opacity: 1; } #chip b { font-weight: 600; } #chip span { color: var(--dim); }
+  #clock { position: absolute; top: calc(var(--bar) + 2.4vh); right: 4vw; text-align: right; opacity: 0; transition: opacity .4s; }
+  #clock.on { opacity: 1; }
+  #clock small { display: block; font-size: clamp(9px, .9vw, 11px); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+  #clock b { font: 500 clamp(18px, 2.3vw, 30px)/1.15 ui-monospace, Menlo, monospace; text-shadow: 0 1px 10px rgba(0,0,0,.8); }
+  #rate { font: 600 clamp(10px, 1vw, 13px)/1.6 ui-monospace, Menlo, monospace; letter-spacing: .1em; color: var(--accent); min-height: 1.6em; }
+
+  .title { position: absolute; left: 4vw; right: 4vw; opacity: 0; transform: translateY(10px); transition: opacity .45s, transform .45s; text-shadow: 0 2px 18px rgba(0,0,0,.85); }
+  .title.on { opacity: 1; transform: none; }
+  #titleLower { bottom: calc(var(--bar) + 5vh); }
+  #titleCenter { top: 50%; text-align: center; transform: translateY(calc(-50% + 10px)); }
+  #titleCenter.on { transform: translateY(-50%); }
+  .title h1 { margin: 0; font-weight: 600; font-size: clamp(20px, 3.3vw, 46px); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
+  .title p { margin: .45em 0 0; font-size: clamp(12px, 1.35vw, 18px); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+
+  #credit { position: absolute; left: 4vw; right: 4vw; bottom: 0; height: var(--bar); display: flex; align-items: center; justify-content: space-between; gap: 2em;
+    font-size: clamp(9px, .85vw, 11px); letter-spacing: .06em; color: var(--dim); }
+  body:not(.letterbox) #credit { height: auto; bottom: 34px; text-shadow: 0 1px 4px #000; }
+  #credit em { font-style: normal; color: var(--accent); }
+
+  #toast { position: fixed; z-index: 10; left: 50%; bottom: 16vh; transform: translateX(-50%); background: rgba(8,10,12,.8); padding: .8em 1.4em; border-radius: 99px;
+    font-size: clamp(13px, 1.3vw, 17px); opacity: 0; transition: opacity .6s; }
+  #toast.on { opacity: 1; }
+
+  #explore { position: absolute; top: 14px; left: 14px; width: min(360px, 44vw); background: rgba(10,12,15,.86); backdrop-filter: blur(10px); border-radius: 10px; padding: 14px 16px;
+    font-size: 13px; display: none; pointer-events: auto; max-height: calc(100vh - 90px); overflow: auto; }
+  body.explore #explore { display: block; }
+  body.explore #chip { display: none; }
+  #explore h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; } #explore .sub { color: var(--dim); margin: 0 0 10px; line-height: 1.4; }
+  .takes { display: flex; gap: 6px; margin-bottom: 8px; }
+  button { font: inherit; color: var(--ink); background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); border-radius: 7px; padding: .5em .8em; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.17); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.sel { background: var(--accent); border-color: var(--accent); color: #1a1205; font-weight: 600; }
+  .takes button { flex: 1; text-align: left; line-height: 1.25; } .takes small { display: block; opacity: .75; font-size: 10px; letter-spacing: .08em; }
+  #change { margin: 0 0 10px; line-height: 1.4; } #tag { font-size: 10px; letter-spacing: .14em; color: var(--accent); margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 0; text-align: right; border-top: 1px solid rgba(255,255,255,.1); } th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 500; color: var(--dim); font-size: 11px; border-top: 0; }
+  .row { display: flex; gap: 6px; margin-top: 12px; align-items: center; } .row label { color: var(--dim); margin-left: auto; }
+  select { font: inherit; background: #1b1f24; color: var(--ink); border: 1px solid rgba(255,255,255,.16); border-radius: 6px; padding: .35em; }
+  .note { color: var(--dim); font-size: 11px; line-height: 1.45; margin: 10px 0 0; }
+
+  #start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6,8,10,.72); backdrop-filter: blur(3px); pointer-events: auto; transition: opacity .5s; }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start .card { width: min(560px, 86vw); }
+  #start .kicker { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+  #start h1 { margin: .25em 0 .3em; font-size: clamp(28px, 4.4vw, 52px); font-weight: 600; letter-spacing: -.02em; line-height: 1.05; }
+  #start p { color: var(--dim); line-height: 1.5; margin: 0 0 .9em; font-size: 14px; }
+  #start .warn { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--ink); }
+  #start .go { display: flex; gap: 10px; margin-top: 1.2em; }
+  #start .go button { padding: .75em 1.3em; font-size: 15px; }
+  #skip { position: absolute; right: 4vw; bottom: calc(var(--bar) + 2vh); pointer-events: auto; font-size: 12px; opacity: 0; transition: opacity .4s; }
+  body.cine #skip { opacity: .75; }
+  body:not(.cine) #skip { display: none; }
+  @media (prefers-reduced-motion: reduce) { #tape.on.jitter { animation: none; } .title, .bar { transition: opacity .2s; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="layer" id="vignette"></div>
+<div class="layer" id="tape"></div><div id="tapeLegend" class="layer" style="inset:auto"></div>
+<div class="layer">
+  <div class="bar" id="barTop"></div><div class="bar" id="barBot"></div>
+  <div id="chip"></div>
+  <div id="clock"><small></small><b></b><div id="rate"></div></div>
+  <div class="title" id="titleLower"><h1></h1><p></p></div>
+  <div class="title" id="titleCenter"><h1></h1><p></p></div>
+  <div id="credit"><span id="creditL"></span><span>Imagery: Esri, Maxar, Earthstar Geographics · CesiumJS</span></div>
+  <div id="toast"></div>
+  <button id="skip">Skip ▸</button>
+</div>
+<div id="explore">
+  <h2 id="exTitle"></h2>
+  <p class="sub" id="exSummary"></p>
+  <div class="takes" id="takeBtns"></div>
+  <div id="tag"></div>
+  <p id="change"></p>
+  <table id="metrics"></table>
+  <div class="row"><button id="replay">↺ Replay trailer</button><button id="pause">❚❚</button><label>Speed <select id="speed"><option>1</option><option>8</option><option selected>24</option><option>60</option><option>240</option></select>×</label></div>
+  <p class="note">“Manifest” is the figure typed into Cartesive's example file. “Stand-in” is what this page's own simulation produced. They differ because the original truck data is not published.</p>
+</div>
+<div id="start">
+  <div class="card">
+    <div class="kicker">DTSR draft 0.2 · stand-in player</div>
+    <h1 id="stTitle">Loading…</h1>
+    <p id="stSummary"></p>
+    <p class="warn">The shot list, titles, cameras and clock come from the published manifest. The trucks, roads and bays are regenerated here from the manifest's parameters, because the original data, models and 3D site mesh are not public. Heights are flattened to the ground.</p>
+    <p id="stDisclaimer"></p>
+    <div class="go"><button id="play" class="sel" disabled>▶ Play trailer</button><button id="toExplore" disabled>Skip to explore</button></div>
+  </div>
+</div>
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Cesium.js"></script>
+<script src="sim.js"></script>
+<script src="trucks.js"></script>
+<script src="player.js"></script>
+</body>
+</html>
